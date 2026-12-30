@@ -80,10 +80,10 @@ and Clang for native builds. Put Clang on `PATH` or set `BLOOD_CC`.
 Blood is in pre-alpha. This port has been tested on Windows x86-64 and
 Ubuntu 24.04 x86-64 with the indicated compiler.
 
-From your Blood application, add the library directly from GitHub.
+From your Blood application, install [blood-stdnum v0.1.0](https://github.com/commondevelopernp/blood-stdnum/releases/tag/v0.1.0).
 
 ```sh
-blood pkg add https://github.com/commondevelopernp/blood-stdnum.git --branch main --name stdnum --caps Clock
+blood pkg add https://github.com/commondevelopernp/blood-stdnum.git --tag v0.1.0 --name stdnum --caps Clock
 blood check
 ```
 
