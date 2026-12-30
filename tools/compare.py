@@ -52,10 +52,6 @@ def root(m, fn):
     return "stdnum." + m.replace("do.", "r#do.") + "." + fn
 
 
-def write(path, s):
-    (out / path).write_text(s, encoding="utf-8")
-
-
 # Extract literals from doctests without executing doctest statements.
 def cases(m):
     t = ast.get_docstring(mods[m]) or ""
@@ -143,9 +139,7 @@ def collect():
 
 
 def runner():
-    write(
-        "probe.blood",
-        r"""namespace stdnum.probe
+    return r"""namespace consumer
 
 pub fn main() fails { std.sys.IoError, std.Malformed } {
     provide { std.sys.Host } {
@@ -162,13 +156,11 @@ pub fn main() fails { std.sys.IoError, std.Malformed } {
             std.sys.Stdio.write_out("$result\n")?
         }
     }
-}""",
-    )
+}"""
 
 
 # Compare scalar helpers on successful examples, including check digits.
 def scalar_cases(vs):
-    runner()
     bank = defaultdict(list)
     for m, s, v in vs:
         if v and v[0] != "!":
@@ -225,8 +217,7 @@ def scalar_cases(vs):
             elif rt != "str":
                 call = "std.text.show(" + call + ")"
             lines.append("        " + json.dumps(key) + " => " + call + ",")
-    p = out / "probe.blood"
-    s = p.read_text(encoding="utf8").replace(
+    s = runner().replace(
         "stdnum.validate(fields[0], fields[1])", "apply(fields[0], fields[1])"
     )
     s += (
@@ -234,7 +225,7 @@ def scalar_cases(vs):
         + "\n".join(lines)
         + "\n        _ => stdnum.validate(key, s)?\n    }\n}\n"
     )
-    write("probe.blood", s)
+    (out / "example" / "main.blood").write_text(s, encoding="utf8")
     return [(key, s, v) for (key, s), v in extras.items()]
 
 
@@ -267,12 +258,13 @@ def mutations(orig):
 with tempfile.TemporaryDirectory() as tmp:
     work = pathlib.Path(tmp)
     out = work / "stdnum"
-    # Copy just the library. The repository also contains a workspace,
-    # a separate consumer and, on CI, a checkout of the Python reference.
+    # Run the probe as a separate consumer. Only the application needs
+    # standard I/O. Keep the library's capability list unchanged.
     out.mkdir()
     for path in [*package.glob("*.blood"), package / "package.lock"]:
-        if path.name != "workspace.blood":
-            shutil.copyfile(path, out / path.name)
+        shutil.copyfile(path, out / path.name)
+    (out / "example").mkdir()
+    shutil.copy(package / "example" / "package.blood", out / "example")
     for directory in ("src", "data", "online", "tests"):
         shutil.copytree(package / directory, out / directory)
     valid_cases = collect()
@@ -281,7 +273,7 @@ with tempfile.TemporaryDirectory() as tmp:
     cases_to_run = valid_cases + scalar + altered
     binary = work / ("probe.exe" if os.name == "nt" else "probe")
     subprocess.run(
-        ["blood", "build", "stdnum.probe.main", "--dev", "-o", str(binary)],
+        ["blood", "--frozen", "build", "consumer.main", "--dev", "-o", str(binary)],
         cwd=out,
         env={**os.environ, "BLOOD_DB": str(work / "db")},
         check=True,
