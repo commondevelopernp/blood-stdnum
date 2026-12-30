@@ -1,5 +1,6 @@
 Package {
     name: "stdnum"
     version: "0.1.0"
+    caps: [.Clock]
     deps: [Dep { name: "regex", source: .Blood }]
 }

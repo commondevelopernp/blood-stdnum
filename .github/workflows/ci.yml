@@ -107,6 +107,21 @@ jobs:
         run: |
           blood --frozen test --engine native
           blood --frozen run --dev consumer.main
+      - name: Install the Git dependency and run the README test
+        if: github.event_name != 'pull_request' && github.repository == 'commondevelopernp/blood-stdnum'
+        shell: bash
+        run: |
+          set -euo pipefail
+          revision=$(git rev-parse HEAD)
+          cd "$RUNNER_TEMP"
+          blood new client --lib
+          cd client
+          blood pkg add https://github.com/commondevelopernp/blood-stdnum.git --rev "$revision" --name stdnum --caps Clock
+          awk '/^```blood$/ { code=1; next } code && /^```$/ { exit } code' "$GITHUB_WORKSPACE/README.md" > sample.txt
+          grep -q '^test "ISBN validation"' sample.txt
+          { echo 'namespace client'; echo; cat sample.txt; } > lib.blood
+          blood --frozen check
+          blood --frozen test --engine native
       - name: Fetch the pinned python-stdnum reference
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

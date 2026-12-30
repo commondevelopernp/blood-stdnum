@@ -83,9 +83,14 @@ Ubuntu 24.04 x86-64 with the indicated compiler.
 From your Blood application, add the library directly from GitHub.
 
 ```sh
-blood pkg add https://github.com/commondevelopernp/blood-stdnum.git --branch main
+blood pkg add https://github.com/commondevelopernp/blood-stdnum.git --branch main --name stdnum --caps Clock
 blood check
 ```
+
+Use `--name stdnum` because the repository name contains a hyphen. Blood
+requires the `Clock` capability when checking the fetched package, even if
+your code only calls a validator that does not read the date. If your
+application declares a capability list, include `.Clock` in it.
 
 Commit your application's `package.lock` to pin the resolved revisions.
 The [root manifest](package.blood) declares the official Blood `regex` package.
@@ -124,7 +129,9 @@ The following differences matter when porting an application.
 [CI](https://github.com/commondevelopernp/blood-stdnum/actions/workflows/ci.yml)
 runs the native tests, example, Python comparison and security checks for each
 new commit, including intermediate commits in a push. It also checks pull request
-merges and runs weekly. See [SECURITY.md](SECURITY.md) for scanner coverage
+merges and runs weekly. On pushes to this repository, CI also installs the
+exact commit in a new Blood project and runs the ISBN test above.
+See [SECURITY.md](SECURITY.md) for scanner coverage
 and private vulnerability reporting.
 
 The workspace contains 261 native tests. To run the optional differential
