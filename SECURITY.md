@@ -1,21 +1,21 @@
-# Seguridad de blood-stdnum
+# Security policy
 
-Nicolás Porchia mantiene este port nativo en Blood. Los cambios de seguridad se aplican a la rama `main`.
+Nicolás Porchia maintains the native Blood port. Security fixes target the `main` branch.
 
-## Informar de una vulnerabilidad
+## Reporting a vulnerability
 
-Utiliza [el formulario privado de GitHub](https://github.com/commondevelopernp/blood-stdnum/security/advisories/new). Indica el módulo, la revisión, la versión de Blood, el sistema operativo, una entrada sintética mínima y el resultado observado. No incluyas documentos de identidad reales, credenciales ni datos bancarios personales.
+Use [GitHub's private reporting form](https://github.com/commondevelopernp/blood-stdnum/security/advisories/new). Include the affected module, commit, Blood version, operating system, a minimal synthetic input and the observed result. Keep credentials, real identity numbers and personal banking data out of reports and public issues.
 
-## Qué comprueba la integración continua
+## Automated checks
 
-- Las pruebas nativas cubren entradas malformadas, límites de longitud, opciones inválidas y los casos de referencia. La comparación con Python utiliza una revisión fija y una semilla reproducible.
-- Trivy revisa secretos, errores de configuración y vulnerabilidades conocidas en los componentes que reconoce. El trabajo falla si detecta hallazgos de gravedad alta o crítica.
-- zizmor revisa la configuración de GitHub Actions y falla ante hallazgos de gravedad media o superior. Dependabot revisa las referencias a acciones cada semana.
-- Las descargas del compilador y los analizadores se verifican con SHA-256. Las dependencias de Blood están fijadas en `package.lock`. El flujo compara las dos copias del archivo de bloqueo y ejecuta las pruebas en modo congelado.
-- La ejecución semanal permite detectar avisos nuevos incluso si no hubo cambios en el repositorio.
+- Native tests exercise malformed text, input limits, invalid options and known examples. Differential testing uses a pinned Python reference and a fixed random seed.
+- CI verifies that each revision belongs to the triggering Git history. Scheduled and manual checks run against the triggering commit. Jobs have read-only repository access and checkout credentials are discarded.
+- CI verifies downloaded tools with SHA-256 and checks the locked dependencies in frozen mode. OSV receives the Git commit hashes from `package.lock`. An advisory for a locked commit fails the job.
+- Trivy checks for secrets, known vulnerabilities and misconfigurations in supported files. High and critical findings fail the job. Zizmor checks GitHub Actions workflows at medium severity and above.
+- CodeQL scans the Python comparison tool and GitHub Actions workflows. Dependabot checks action versions weekly. GitHub secret scanning and push protection are enabled.
 
-Estos analizadores generales no comprueban la semántica del código Blood ni ofrecen una base completa de vulnerabilidades para sus dependencias. Al actualizar Blood o `regex` conviene revisar sus avisos y sus cambios, verificar las sumas de las versiones publicadas y volver a ejecutar la suite.
+CodeQL and Trivy do not analyze Blood semantics. Trivy does not recognize Blood's lockfile. An empty OSV response can mean that a commit has no indexed advisories or that OSV lacks coverage. Review the release notes and source changes for Blood and `regex` when updating them.
 
-## Datos de entrada
+## Handling input
 
-Una validación local comprueba las reglas del identificador. No acredita la identidad de una persona ni la existencia de un registro oficial. Las pruebas de integración usan respuestas simuladas. Si integras consultas remotas, el transporte de tu aplicación gestiona la conexión, los certificados y los tiempos de espera. Consulta [la interfaz de consultas](stdnum/ONLINE.md).
+Local validation checks format rules. It cannot prove ownership, issuance or current registration. The library sends no data during local validation. Applications using [online lookups](ONLINE.md) control the network transport and must protect any sensitive identifiers they send.

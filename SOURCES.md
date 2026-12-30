@@ -1,6 +1,6 @@
-# Procedencia de los registros
+# Registry data sources
 
-Datos de python-stdnum 2.2. Los comentarios de origen se conservan aquí.
+The following source notes accompany the data in python-stdnum 2.2.
 
 ## at/fa
 

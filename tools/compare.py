@@ -23,7 +23,7 @@ parser.add_argument(
 )
 args = parser.parse_args()
 reference = args.reference.resolve()
-package = pathlib.Path(__file__).resolve().parents[1] / "stdnum"
+package = pathlib.Path(__file__).resolve().parents[1]
 if not (reference / "stdnum" / "__init__.py").exists():
     parser.error("The supplied path does not contain stdnum/__init__.py")
 sys.path.insert(0, str(reference))
@@ -66,7 +66,7 @@ def cases(m):
         if line.startswith(">>> "):
             try:
                 n = ast.parse(line[4:])
-            except:
+            except SyntaxError:
                 continue
             for a in ast.walk(n):
                 if (
@@ -95,11 +95,22 @@ def cases(m):
 
 def expected(m, s):
     try:
-        return globs[m]["validate"](s)
+        value = globs[m]["validate"](s)
     except ValidationError as err:
         return "!" + type(err).__name__
     except Exception:
         return None
+    # Some platforms omit leading zeroes in strftime("%Y"). Rebuild only
+    # single-field GS1 dates that match the reference's own date encoding.
+    if m == "gs1_128" and value.startswith(("7250", "7251")):
+        fields = globs[m]["info"](s)
+        ai = value[:4]
+        date = fields.get(ai)
+        if len(fields) == 1 and isinstance(date, datetime.date) and date.year < 1000:
+            suffix = "%m%d" if ai == "7250" else "%m%d%H%M"
+            if value == ai + date.strftime("%Y" + suffix):
+                return ai + f"{date.year:04d}" + date.strftime(suffix)
+    return value
 
 
 def collect():
@@ -256,7 +267,14 @@ def mutations(orig):
 with tempfile.TemporaryDirectory() as tmp:
     work = pathlib.Path(tmp)
     out = work / "stdnum"
-    shutil.copytree(package, out, ignore=shutil.ignore_patterns(".blood", ".git"))
+    # Copy just the library. The repository also contains a workspace,
+    # a separate consumer and, on CI, a checkout of the Python reference.
+    out.mkdir()
+    for path in [*package.glob("*.blood"), package / "package.lock"]:
+        if path.name != "workspace.blood":
+            shutil.copyfile(path, out / path.name)
+    for directory in ("src", "data", "online", "tests"):
+        shutil.copytree(package / directory, out / directory)
     valid_cases = collect()
     scalar = scalar_cases(valid_cases)
     altered = mutations(valid_cases)

@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   revisions:
-    name: Seleccionar commits
+    name: Select commits
     if: github.event.deleted != true
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -25,7 +25,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - id: plan
-        name: Incluir commits intermedios y la integración de cada PR
+        name: Include intermediate commits and the pull request merge
         shell: bash
         env:
           BEFORE: ${{ github.event.before }}
@@ -67,9 +67,23 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ matrix.commit }}
+          fetch-depth: 0
           persist-credentials: false
-      - name: Instalar Blood 0.0.28 y verificar SHA-256
+      - name: Verify revision against the event and select it
+        id: select
+        shell: bash
+        env:
+          REVISION: ${{ matrix.commit }}
+        run: |
+          set -euo pipefail
+          [[ "$REVISION" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          case "$GITHUB_EVENT_NAME" in
+            push|pull_request) git merge-base --is-ancestor "$REVISION" "$GITHUB_SHA" ;;
+            *) [[ "$REVISION" == "$GITHUB_SHA" ]] ;;
+          esac
+          git checkout --detach "$REVISION"
+      - name: Install Blood 0.0.28 and verify SHA-256
         shell: bash
         working-directory: ${{ runner.temp }}
         run: |
@@ -83,29 +97,28 @@ jobs:
           ./toolchain/blood --version
           echo "$RUNNER_TEMP/toolchain" >> "$GITHUB_PATH"
           clang --version
-      - name: Verificar dependencias y tipos
+      - name: Verify dependencies, types and lint
         run: |
-          cmp package.lock stdnum/package.lock
           blood pkg fetch
-          git diff --exit-code -- package.lock stdnum/package.lock
+          git diff --exit-code -- package.lock
           blood --frozen check
           blood --frozen lint
-      - name: Ejecutar las pruebas nativas y el ejemplo
+      - name: Run native tests and the consumer example
         run: |
           blood --frozen test --engine native
           blood --frozen run --dev consumer.main
-      - name: Descargar la referencia de python-stdnum
+      - name: Fetch the pinned python-stdnum reference
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: arthurdejong/python-stdnum
           ref: 5d4a10ac3b3af81ebb4c30081f78073fc5b1f349
           path: .reference
           persist-credentials: false
-      - name: Comparar resultados y errores con Python
+      - name: Compare output and validation errors with Python
         run: python3 tools/compare.py .reference
 
   security:
-    name: Seguridad · ${{ matrix.commit }}
+    name: Security · ${{ matrix.commit }}
     needs: revisions
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -117,9 +130,23 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ matrix.commit }}
+          fetch-depth: 0
           persist-credentials: false
-      - name: Verificar herramientas de análisis
+      - name: Verify revision against the event and select it
+        id: select
+        shell: bash
+        env:
+          REVISION: ${{ matrix.commit }}
+        run: |
+          set -euo pipefail
+          [[ "$REVISION" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          case "$GITHUB_EVENT_NAME" in
+            push|pull_request) git merge-base --is-ancestor "$REVISION" "$GITHUB_SHA" ;;
+            *) [[ "$REVISION" == "$GITHUB_SHA" ]] ;;
+          esac
+          git checkout --detach "$REVISION"
+      - name: Download and verify security tools
         working-directory: ${{ runner.temp }}
         shell: bash
         run: |
@@ -132,10 +159,27 @@ jobs:
           tar -xzf zizmor.tar.gz
           ./trivy --version
           ./zizmor --version
-      - name: Revisar los flujos de GitHub Actions
+      - name: Audit GitHub Actions workflows
         run: '"$RUNNER_TEMP/zizmor" --offline --min-severity medium .github/workflows'
-      - name: Buscar secretos, vulnerabilidades y errores de configuración
-        if: '!cancelled()'
+      - name: Scan for secrets, vulnerabilities and misconfigurations
+        if: ${{ !cancelled() && steps.select.outcome == 'success' }}
         run: |
           "$RUNNER_TEMP/trivy" fs --scanners vuln,secret,misconfig \
             --skip-dirs .git --severity HIGH,CRITICAL --exit-code 1 --no-progress .
+      - name: Check locked dependency commits against OSV
+        if: ${{ !cancelled() && steps.select.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t revisions < <(awk -F'"' '/^[[:space:]]*commit:/ {print $2}' package.lock | sort -u)
+          (( ${#revisions[@]} > 0 )) || { echo '::error::No locked revisions found'; exit 1; }
+          for revision in "${revisions[@]}"; do
+            [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+            echo "Checking $revision against OSV"
+            payload=$(jq -cn --arg commit "$revision" '{commit: $commit}')
+            curl -fsS --retry 3 --max-time 30 -H 'Content-Type: application/json' \
+              -d "$payload" https://api.osv.dev/v1/query -o "$RUNNER_TEMP/osv.json"
+            jq -e 'type == "object" and (has("error") | not) and ((.vulns // []) | type == "array")' "$RUNNER_TEMP/osv.json" >/dev/null
+            jq -r '.vulns[]?.id' "$RUNNER_TEMP/osv.json"
+            jq -e '((.vulns // []) | length) == 0' "$RUNNER_TEMP/osv.json" >/dev/null
+          done

@@ -1,12 +1,7 @@
-# Autoría
+# Authors
 
-**Autor y mantenedor del port nativo en Blood**
-[Nicolás Porchia](https://github.com/commondevelopernp)
+[Nicolás Porchia](https://github.com/commondevelopernp) is the author and maintainer of the native Blood port.
 
-**Proyecto original**
-[python-stdnum](https://github.com/arthurdejong/python-stdnum), de Arthur de Jong y colaboradores.
+Arthur de Jong and contributors wrote the original [python-stdnum](https://github.com/arthurdejong/python-stdnum).
 
-**Licencia**
-[LGPL-2.1-or-later](LICENSE)
-
-Los [avisos de autoría y modificaciones](stdnum/NOTICE.md) y la [procedencia de los registros](stdnum/SOURCES.md) se conservan junto al paquete.
+See the [upstream copyright notices](NOTICE.md), [registry sources](SOURCES.md) and [LGPL-2.1-or-later license](LICENSE).

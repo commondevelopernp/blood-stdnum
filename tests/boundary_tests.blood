@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 namespace stdnum.tests
 
+test "GS1 dates and timestamps preserve four-digit years" {
+    assert stdnum.gs1_128.validate("725009800701")? == "725009800701"
+    assert stdnum.gs1_128.validate("7251098007011430")? == "7251098007011430"
+}
+
 test "malformed text never aborts a registered validator" {
     provide { std.sys.Clock.Live } {
         let inputs: Vec<str> = ["", "¿𝟘-中∕🙂", "９—", "  ", "ß", "0000000000000000000000000000000000000000"]

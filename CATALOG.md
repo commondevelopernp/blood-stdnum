@@ -1,14 +1,14 @@
-# Catálogo de módulos
+# Available formats
 
-Cada ruta admite las funciones locales `validate` e `is_valid`. En la última columna se muestran las operaciones adicionales, sin repetir las variantes con sufijo `_with`. Los enlaces abren la implementación en Blood. Las funciones de consulta externa se explican en [ONLINE.md](ONLINE.md).
+Each module provides `validate` and `is_valid`. Follow a module link to see its Blood implementation. The last column lists additional local operations and omits `_with` variants. See [Online lookups](ONLINE.md) for functions that require a network transport.
 
-| Ruta | Identificador | Otras funciones locales |
+| Module | Identifier | Other local functions |
 |---|---|---|
 | [`ad.nrt`](src/ad/nrt.blood) | NRT (Número de Registre Tributari, Andorra tax number) | `compact`, `format` |
 | [`al.nipt`](src/al/nipt.blood) | NIPT, NUIS (Numri i Identifikimit për Personin e Tatueshëm, Albanian tax number) | `compact` |
-| [`ar.cbu`](src/ar/cbu.blood) | CBU (Clave Bancaria Uniforme, Argentine bank account number) | `compact`, `calc_check_digit`, `format` |
-| [`ar.cuit`](src/ar/cuit.blood) | CUIT (Código Único de Identificación Tributaria, Argentinian tax number) | `compact`, `calc_check_digit`, `format` |
-| [`ar.dni`](src/ar/dni.blood) | DNI (Documento Nacional de Identidad, Argentinian national identity nr.) | `compact`, `format` |
+| [`ar.cbu`](src/ar/cbu.blood) | CBU (Argentine bank account number) | `compact`, `calc_check_digit`, `format` |
+| [`ar.cuit`](src/ar/cuit.blood) | CUIT (Argentinian tax number) | `compact`, `calc_check_digit`, `format` |
+| [`ar.dni`](src/ar/dni.blood) | DNI (Argentinian national identity nr.) | `compact`, `format` |
 | [`at.businessid`](src/at/businessid.blood) | Austrian Company Register Numbers | `compact` |
 | [`at.postleitzahl`](src/at/postleitzahl.blood) | Postleitzahl (Austrian postal code) | `compact`, `info` |
 | [`at.tin`](src/at/tin.blood) | Abgabenkontonummer (Austrian tax identification number) | `compact`, `calc_check_digit`, `info`, `format` |
@@ -42,14 +42,14 @@ Cada ruta admite las funciones locales `validate` e `is_valid`. En la última co
 | [`ch.ssn`](src/ch/ssn.blood) | Swiss social security number ("Sozialversicherungsnummer") | `compact`, `format` |
 | [`ch.uid`](src/ch/uid.blood) | UID (Unternehmens-Identifikationsnummer, Swiss business identifier) | `compact`, `calc_check_digit`, `format` |
 | [`ch.vat`](src/ch/vat.blood) | VAT, MWST, TVA, IVA, TPV (Mehrwertsteuernummer, the Swiss VAT number) | `compact`, `format` |
-| [`cl.rut`](src/cl/rut.blood) | RUT (Rol Único Tributario, Chilean national tax number) | `compact`, `calc_check_digit`, `format` |
+| [`cl.rut`](src/cl/rut.blood) | RUT (Chilean national tax number) | `compact`, `calc_check_digit`, `format` |
 | [`cn.ric`](src/cn/ric.blood) | RIC No. (Chinese Resident Identity Card Number) | `compact`, `get_birth_date`, `get_birth_place`, `calc_check_digit`, `format` |
 | [`cn.uscc`](src/cn/uscc.blood) | USCC (Unified Social Credit Code, 统一社会信用代码, China tax number) | `compact`, `calc_check_digit`, `format` |
-| [`co.nit`](src/co/nit.blood) | NIT (Número De Identificación Tributaria, Colombian identity code) | `compact`, `calc_check_digit`, `format` |
-| [`cr.cpf`](src/cr/cpf.blood) | CPF (Cédula de Persona Física, Costa Rica physical person ID number) | `compact`, `format` |
-| [`cr.cpj`](src/cr/cpj.blood) | CPJ (Cédula de Persona Jurídica, Costa Rica tax number) | `compact`, `format` |
-| [`cr.cr`](src/cr/cr.blood) | CR (Cédula de Residencia, Costa Rica foreigners ID number) | `compact`, `format` |
-| [`cu.ni`](src/cu/ni.blood) | NI (Número de identidad, Cuban identity card numbers) | `compact`, `get_birth_date`, `get_gender` |
+| [`co.nit`](src/co/nit.blood) | NIT (Colombian identity code) | `compact`, `calc_check_digit`, `format` |
+| [`cr.cpf`](src/cr/cpf.blood) | CPF (Costa Rica physical person ID number) | `compact`, `format` |
+| [`cr.cpj`](src/cr/cpj.blood) | CPJ (Costa Rica tax number) | `compact`, `format` |
+| [`cr.cr`](src/cr/cr.blood) | CR (Costa Rica foreigners ID number) | `compact`, `format` |
+| [`cu.ni`](src/cu/ni.blood) | NI (Cuban identity card numbers) | `compact`, `get_birth_date`, `get_gender` |
 | [`cusip`](src/cusip.blood) | CUSIP number (financial security identification number) | `compact`, `calc_check_digit`, `to_isin` |
 | [`cy.vat`](src/cy/vat.blood) | Αριθμός Εγγραφής Φ.Π.Α. (Cypriot VAT number) | `compact`, `calc_check_digit` |
 | [`cz.bankaccount`](src/cz/bankaccount.blood) | Czech bank account number | `compact`, `info`, `to_bic`, `format` |
@@ -65,27 +65,27 @@ Cada ruta admite las funciones locales `validate` e `is_valid`. En la última co
 | [`de.wkn`](src/de/wkn.blood) | Wertpapierkennnummer (German securities identification code) | `compact`, `to_isin` |
 | [`dk.cpr`](src/dk/cpr.blood) | CPR (personnummer, the Danish citizen number) | `compact`, `checksum`, `get_birth_date`, `format` |
 | [`dk.cvr`](src/dk/cvr.blood) | CVR (Momsregistreringsnummer, Danish VAT number) | `compact`, `checksum` |
-| [`do.cedula`](src/do/cedula.blood) | Cedula (Dominican Republic national identification number) | `compact`, `format` |
-| [`do.ncf`](src/do/ncf.blood) | NCF (Números de Comprobante Fiscal, Dominican Republic receipt number) | `compact` |
-| [`do.rnc`](src/do/rnc.blood) | RNC (Registro Nacional del Contribuyente, Dominican Republic tax number) | `compact`, `calc_check_digit`, `format` |
+| [`do.cedula`](src/do/cedula.blood) | Dominican Republic national identification number | `compact`, `format` |
+| [`do.ncf`](src/do/ncf.blood) | NCF (Dominican Republic receipt number) | `compact` |
+| [`do.rnc`](src/do/rnc.blood) | RNC (Dominican Republic tax number) | `compact`, `calc_check_digit`, `format` |
 | [`dz.nif`](src/dz/nif.blood) | NIF, sometimes N.I.F. (Numéro d'Identification Fiscale, Algeria tax number) | `compact`, `format` |
 | [`ean`](src/ean.blood) | EAN (International Article Number) | `compact`, `calc_check_digit` |
-| [`ec.ci`](src/ec/ci.blood) | CI (Cédula de identidad, Ecuadorian personal identity code) | `compact` |
-| [`ec.ruc`](src/ec/ruc.blood) | RUC (Registro Único de Contribuyentes, Ecuadorian company tax number) | `compact` |
+| [`ec.ci`](src/ec/ci.blood) | CI (Ecuadorian personal identity code) | `compact` |
+| [`ec.ruc`](src/ec/ruc.blood) | RUC (Ecuadorian company tax number) | `compact` |
 | [`ee.ik`](src/ee/ik.blood) | Isikukood (Estonian Personal ID number) | `compact`, `get_birth_date`, `get_gender`, `calc_check_digit` |
 | [`ee.kmkr`](src/ee/kmkr.blood) | KMKR (Käibemaksukohuslase, Estonian VAT number) | `compact`, `checksum` |
 | [`ee.registrikood`](src/ee/registrikood.blood) | Registrikood (Estonian organisation registration code) | `compact`, `calc_check_digit` |
 | [`eg.tn`](src/eg/tn.blood) | Tax Registration Number (الرقم الضريبي, Egypt tax number) | `compact`, `format` |
-| [`es.cae`](src/es/cae.blood) | CAE (Código de Actividad y Establecimiento, Spanish activity establishment code) | `compact` |
-| [`es.ccc`](src/es/ccc.blood) | CCC (Código Cuenta Corriente, Spanish Bank Account Code) | `compact`, `format`, `calc_check_digits`, `to_iban` |
-| [`es.cif`](src/es/cif.blood) | CIF (Código de Identificación Fiscal, Spanish company tax number) | `calc_check_digits`, `split`, `compact` |
-| [`es.cups`](src/es/cups.blood) | CUPS (Código Unificado de Punto de Suministro, Spanish meter point number) | `compact`, `format`, `calc_check_digits` |
-| [`es.dni`](src/es/dni.blood) | DNI (Documento Nacional de Identidad, Spanish personal identity codes) | `compact`, `calc_check_digit` |
+| [`es.cae`](src/es/cae.blood) | CAE (Spanish activity establishment code) | `compact` |
+| [`es.ccc`](src/es/ccc.blood) | CCC (Spanish Bank Account Code) | `compact`, `format`, `calc_check_digits`, `to_iban` |
+| [`es.cif`](src/es/cif.blood) | CIF (Spanish company tax number) | `calc_check_digits`, `split`, `compact` |
+| [`es.cups`](src/es/cups.blood) | CUPS (Spanish meter point number) | `compact`, `format`, `calc_check_digits` |
+| [`es.dni`](src/es/dni.blood) | DNI (Spanish personal identity codes) | `compact`, `calc_check_digit` |
 | [`es.iban`](src/es/iban.blood) | Spanish IBAN (International Bank Account Number) | `to_ccc`, `compact`, `format` |
-| [`es.nie`](src/es/nie.blood) | NIE (Número de Identificación de Extranjero, Spanish foreigner number) | `calc_check_digit`, `compact` |
-| [`es.nif`](src/es/nif.blood) | NIF (Número de Identificación Fiscal, Spanish VAT number) | `compact` |
+| [`es.nie`](src/es/nie.blood) | NIE (Spanish foreigner number) | `calc_check_digit`, `compact` |
+| [`es.nif`](src/es/nif.blood) | NIF (Spanish VAT number) | `compact` |
 | [`es.postal_code`](src/es/postal_code.blood) | Postcode (the Spanish postal code) | `compact` |
-| [`es.referenciacatastral`](src/es/referenciacatastral.blood) | Referencia Catastral (Spanish real estate property id) | `compact`, `format`, `calc_check_digits` |
+| [`es.referenciacatastral`](src/es/referenciacatastral.blood) | Spanish cadastral reference | `compact`, `format`, `calc_check_digits` |
 | [`eu.at_02`](src/eu/at_02.blood) | SEPA Identifier of the Creditor (AT-02) | `compact`, `calc_check_digits` |
 | [`eu.banknote`](src/eu/banknote.blood) | Euro banknote serial numbers | `compact`, `checksum` |
 | [`eu.ecnumber`](src/eu/ecnumber.blood) | EC Number (European Community number) | `compact`, `calc_check_digit` |
@@ -119,7 +119,7 @@ Cada ruta admite las funciones locales `validate` e `is_valid`. En la última co
 | [`gr.vat`](src/gr/vat.blood) | FPA, ΦΠΑ, ΑΦΜ (Αριθμός Φορολογικού Μητρώου, the Greek VAT number) | `compact`, `calc_check_digit` |
 | [`grid`](src/grid.blood) | GRid (Global Release Identifier) | `compact`, `format` |
 | [`gs1_128`](src/gs1_128.blood) | GS1-128 (Standard to encode product information in Code 128 barcodes) | `compact`, `info`, `encode`, `format`, `normalize_date`, `normalize_field` |
-| [`gt.nit`](src/gt/nit.blood) | NIT (Número de Identificación Tributaria, Guatemala tax number) | `compact`, `calc_check_digit`, `format` |
+| [`gt.nit`](src/gt/nit.blood) | NIT (Guatemala tax number) | `compact`, `calc_check_digit`, `format` |
 | [`hr.oib`](src/hr/oib.blood) | OIB (Osobni identifikacijski broj, Croatian identification number) | `compact` |
 | [`hu.anum`](src/hu/anum.blood) | ANUM (Közösségi adószám, Hungarian VAT number) | `compact`, `checksum` |
 | [`iban`](src/iban.blood) | IBAN (International Bank Account Number) | `compact`, `calc_check_digits`, `format` |
@@ -153,7 +153,7 @@ Cada ruta admite las funciones locales `validate` e `is_valid`. En la última co
 | [`iso7064.mod_37_2`](src/iso7064/mod_37_2.blood) | The ISO 7064 Mod 37, 2 algorithm | `checksum`, `calc_check_digit` |
 | [`iso7064.mod_37_36`](src/iso7064/mod_37_36.blood) | The ISO 7064 Mod 37, 36 algorithm | `checksum`, `calc_check_digit` |
 | [`iso7064.mod_97_10`](src/iso7064/mod_97_10.blood) | The ISO 7064 Mod 97, 10 algorithm | `checksum`, `calc_check_digits` |
-| [`iso9362`](src/iso9362.blood) | Alias | `compact`, `format` |
+| [`iso9362`](src/iso9362.blood) | Alias for `bic` (ISO 9362) | `compact`, `format` |
 | [`isrc`](src/isrc.blood) | ISRC (International Standard Recording Code) | `compact`, `format` |
 | [`issn`](src/issn.blood) | ISSN (International Standard Serial Number) | `compact`, `calc_check_digit`, `format`, `to_ean` |
 | [`it.aic`](src/it/aic.blood) | AIC (Italian code for identification of drugs) | `compact`, `from_base32`, `to_base32`, `calc_check_digit`, `validate_base10`, `validate_base32` |
@@ -181,8 +181,8 @@ Cada ruta admite las funciones locales `validate` e `is_valid`. En la última co
 | [`mk.edb`](src/mk/edb.blood) | ЕДБ (Едниствен Даночен Број, North Macedonia tax number) | `compact`, `calc_check_digit`, `format` |
 | [`mt.vat`](src/mt/vat.blood) | VAT (Maltese VAT number) | `compact`, `checksum` |
 | [`mu.nid`](src/mu/nid.blood) | ID number (Mauritian national identifier) | `compact`, `calc_check_digit` |
-| [`mx.curp`](src/mx/curp.blood) | CURP (Clave Única de Registro de Población, Mexican personal ID) | `compact`, `get_birth_date`, `get_gender`, `calc_check_digit` |
-| [`mx.rfc`](src/mx/rfc.blood) | RFC (Registro Federal de Contribuyentes, Mexican tax number) | `compact`, `calc_check_digit`, `format` |
+| [`mx.curp`](src/mx/curp.blood) | CURP (Mexican personal ID) | `compact`, `get_birth_date`, `get_gender`, `calc_check_digit` |
+| [`mx.rfc`](src/mx/rfc.blood) | RFC (Mexican tax number) | `compact`, `calc_check_digit`, `format` |
 | [`my.nric`](src/my/nric.blood) | NRIC No. (Malaysian National Registration Identity Card Number) | `compact`, `get_birth_date`, `get_birth_place`, `format` |
 | [`mz.nuit`](src/mz/nuit.blood) | NUIT (Número Único de Identificação Tributaria, Mozambique tax number) | `compact`, `calc_check_digit`, `format` |
 | [`nl.brin`](src/nl/brin.blood) | BRIN number (the Dutch school identification number) | `compact` |
@@ -199,15 +199,15 @@ Cada ruta admite las funciones locales `validate` e `is_valid`. En la última co
 | [`nz.bankaccount`](src/nz/bankaccount.blood) | New Zealand bank account number | `compact`, `info`, `format` |
 | [`nz.ird`](src/nz/ird.blood) | IRD number (New Zealand Inland Revenue Department (Te Tari Tāke) number) | `compact`, `calc_check_digit`, `format` |
 | [`om.vat`](src/om/vat.blood) | VAT (Oman value added tax number) | `compact`, `calc_check_digit` |
-| [`pe.cui`](src/pe/cui.blood) | CUI (Cédula Única de Identidad, Peruvian identity number) | `compact`, `calc_check_digits`, `to_ruc` |
-| [`pe.ruc`](src/pe/ruc.blood) | RUC (Registro Único de Contribuyentes, Peruvian company tax number) | `compact`, `calc_check_digit`, `to_dni` |
+| [`pe.cui`](src/pe/cui.blood) | CUI (Peruvian identity number) | `compact`, `calc_check_digits`, `to_ruc` |
+| [`pe.ruc`](src/pe/ruc.blood) | RUC (Peruvian company tax number) | `compact`, `calc_check_digit`, `to_dni` |
 | [`pk.cnic`](src/pk/cnic.blood) | CNIC number (Pakistani Computerised National Identity Card number) | `compact`, `get_gender`, `get_province`, `format` |
 | [`pl.nip`](src/pl/nip.blood) | NIP (Numer Identyfikacji Podatkowej, Polish VAT number) | `compact`, `checksum`, `format` |
 | [`pl.pesel`](src/pl/pesel.blood) | PESEL (Polish national identification number) | `compact`, `get_birth_date`, `get_gender`, `calc_check_digit` |
 | [`pl.regon`](src/pl/regon.blood) | REGON (Rejestr Gospodarki Narodowej, Polish register of economic units) | `compact`, `calc_check_digit` |
 | [`pt.cc`](src/pt/cc.blood) | CC (Número de Cartão de Cidadão, Portuguese Identity number) | `compact`, `calc_check_digit`, `format` |
 | [`pt.nif`](src/pt/nif.blood) | NIF (Número de identificação fiscal, Portuguese VAT number) | `compact`, `calc_check_digit` |
-| [`py.ruc`](src/py/ruc.blood) | RUC number (Registro Único de Contribuyentes, Paraguay tax number) | `compact`, `calc_check_digit`, `format` |
+| [`py.ruc`](src/py/ruc.blood) | RUC number (Paraguay tax number) | `compact`, `calc_check_digit`, `format` |
 | [`ro.cf`](src/ro/cf.blood) | CF (Cod de înregistrare în scopuri de TVA, Romanian VAT number) | `compact`, `calc_check_digit` |
 | [`ro.cnp`](src/ro/cnp.blood) | CNP (Cod Numeric Personal, Romanian Numerical Personal Code) | `compact`, `calc_check_digit`, `get_birth_date`, `get_county` |
 | [`ro.cui`](src/ro/cui.blood) | CUI or CIF (Codul Unic de Înregistrare, Romanian company identifier) | `compact`, `calc_check_digit` |
@@ -228,7 +228,7 @@ Cada ruta admite las funciones locales `validate` e `is_valid`. En la última co
 | [`sk.rc`](src/sk/rc.blood) | RČ (Rodné číslo, the Slovak birth number) | `compact`, `format` |
 | [`sm.coe`](src/sm/coe.blood) | COE (Codice operatore economico, San Marino national tax number) | `compact` |
 | [`sn.ninea`](src/sn/ninea.blood) | NINEA (Numéro d'Identification Nationale des Entreprises et Associations, Senegal tax number) | `compact`, `format` |
-| [`sv.nit`](src/sv/nit.blood) | NIT (Número de Identificación Tributaria, El Salvador tax number) | `compact`, `calc_check_digit`, `format` |
+| [`sv.nit`](src/sv/nit.blood) | NIT (El Salvador tax number) | `compact`, `calc_check_digit`, `format` |
 | [`th.moa`](src/th/moa.blood) | MOA (Thailand Memorandum of Association Number) | `compact`, `format`, `calc_check_digit` |
 | [`th.pin`](src/th/pin.blood) | PIN (Thailand Personal Identification Number) | `compact`, `calc_check_digit`, `format` |
 | [`th.tin`](src/th/tin.blood) | TIN (Thailand Taxpayer Identification Number) | `compact`, `tin_type`, `format` |
@@ -246,9 +246,9 @@ Cada ruta admite las funciones locales `validate` e `is_valid`. En la última co
 | [`us.rtn`](src/us/rtn.blood) | RTN (Routing transport number) | `compact`, `calc_check_digit` |
 | [`us.ssn`](src/us/ssn.blood) | SSN (U.S. Social Security Number) | `compact`, `format` |
 | [`us.tin`](src/us/tin.blood) | TIN (U.S. Taxpayer Identification Number) | `compact`, `guess_type`, `format` |
-| [`uy.rut`](src/uy/rut.blood) | RUT (Registro Único Tributario, Uruguay tax number) | `compact`, `calc_check_digit`, `format` |
+| [`uy.rut`](src/uy/rut.blood) | RUT (Uruguay tax number) | `compact`, `calc_check_digit`, `format` |
 | [`vatin`](src/vatin.blood) | VATIN (International value added tax identification number) | `compact` |
-| [`ve.rif`](src/ve/rif.blood) | RIF (Registro de Identificación Fiscal, Venezuelan VAT number) | `compact`, `calc_check_digit` |
+| [`ve.rif`](src/ve/rif.blood) | RIF (Venezuelan VAT number) | `compact`, `calc_check_digit` |
 | [`verhoeff`](src/verhoeff.blood) | The Verhoeff algorithm | `checksum`, `calc_check_digit` |
 | [`vn.mst`](src/vn/mst.blood) | MST (Mã số thuế, Vietnam tax number) | `compact`, `calc_check_digit`, `format` |
 | [`za.idnr`](src/za/idnr.blood) | ID number (South African Identity Document number) | `compact`, `get_birth_date`, `get_gender`, `get_citizenship`, `format` |

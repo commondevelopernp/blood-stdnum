@@ -4,7 +4,7 @@
 
 namespace stdnum.es.iban
 
-/// Return the CCC (Código Cuenta Corriente) part of the number.
+/// Return the domestic bank account (CCC) part of the number.
 pub fn to_ccc(input: str) -> str fails { stdnum.ValidationError } {
     let number: str = stdnum.iban.compact(input)?
     if !((number.starts_with("ES"))) {

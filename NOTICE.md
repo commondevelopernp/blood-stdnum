@@ -1,18 +1,18 @@
-# Autoría y licencia
+# Attribution and license
 
-Autor y mantenedor del port nativo en Blood — Nicolás Porchia.
+**Port author and maintainer** — [Nicolás Porchia](https://github.com/commondevelopernp)
 
-Proyecto original — python-stdnum, de Arthur de Jong y colaboradores.
+**Original project** — [python-stdnum 2.2](https://github.com/arthurdejong/python-stdnum/tree/5d4a10ac3b3af81ebb4c30081f78073fc5b1f349) by Arthur de Jong and contributors
 
-SPDX-License-Identifier — LGPL-2.1-or-later
+SPDX-License-Identifier: LGPL-2.1-or-later
 
-Este port deriva de [python-stdnum 2.2](https://github.com/arthurdejong/python-stdnum/tree/5d4a10ac3b3af81ebb4c30081f78073fc5b1f349). Se distribuye bajo la GNU Lesser General Public License, versión 2.1 o posterior. En [COPYING](COPYING) se incluye el texto completo.
+This native Blood port is distributed under the GNU Lesser General Public License, version 2.1 or any later version. See [COPYING](COPYING) for the license text.
 
-El 30 de diciembre de 2026 se adaptaron los algoritmos y las pruebas a Blood. La adaptación incluye traducción asistida por herramientas, cambios manuales de tipos y control de flujo, acceso a los registros en memoria, un registro de módulos y una interfaz para que la aplicación proporcione las consultas externas. El código fuente se entrega en su totalidad. Los registros proceden de los archivos de datos de la revisión de referencia. Se conservan sus [notas de origen](SOURCES.md).
+On December 30, 2026, the original algorithms and tests were adapted to Blood using automated translation and manual changes to types and control flow. The port adds in-memory lookups, a module registry and an interface through which callers can supply their own network transport. The [data source notes](SOURCES.md) come from the pinned upstream revision.
 
-Las cabeceras de los módulos indican las atribuciones de origen. La siguiente relación incluye los avisos de los módulos Python y los doctests usados como referencia. El paquete oficial regex de Blood se resuelve por separado mediante el manifiesto y conserva su propia licencia.
+Module headers retain upstream credits. The list below includes notices from the Python source and doctests used as references. Blood resolves the official `regex` dependency separately under its own license.
 
-## Avisos originales
+## Upstream copyright notices
 
 - Copyright (C) 2008-2011 B2CK
 - Copyright (C) 2008-2011 Cédric Krier
