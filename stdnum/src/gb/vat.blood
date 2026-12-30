@@ -1,0 +1,108 @@
+// Adapted from python-stdnum 2.2, gb/vat.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2012-2021 Arthur de Jong
+
+namespace stdnum.gb.vat
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = std.text.upper(stdnum.clean(input, " -.", 1024)?)
+    if ((number.starts_with("GB")) || (number.starts_with("XI"))) {
+        number = stdnum.part(number, 2i64, std.i64.MAX)
+    }
+    return number
+}
+
+/// Calculate the checksum.
+pub fn checksum(input: str) -> i64 fails { stdnum.ValidationError } {
+    let weights: Vec<i64> = stdnum.numbers([8i64, 7i64, 6i64, 5i64, 4i64, 3i64, 2i64, 10i64, 1i64])
+    let acc1: i64 = 0
+    let seq3: Vec<i64> = weights
+    let seq4: str = input.clone()
+    for idx2 in 0..std.num.min(seq3.len(), stdnum.size(seq4).to_u64()) {
+        acc1 += (seq3[idx2] * stdnum.decimal(stdnum.at(seq4, idx2.to_i64())?)?)
+    }
+    return stdnum.modulo(acc1, 97i64)
+}
+
+/// Check if the number is a valid VAT number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.gb.vat.compact(input)?
+    if stdnum.size(number) == 5i64 {
+        if !(stdnum.isdigits(stdnum.part(number, 2i64, std.i64.MAX))) {
+            fail .InvalidFormat
+        }
+        if ((number.starts_with("GD")) && ((stdnum.decimal(stdnum.part(number, 2i64, std.i64.MAX))? < 500i64))) {
+        } else {
+            if ((number.starts_with("HA")) && ((stdnum.decimal(stdnum.part(number, 2i64, std.i64.MAX))? >= 500i64))) {
+            } else {
+                fail .InvalidComponent
+            }
+        }
+    } else {
+        if (((stdnum.size(number) == 11i64)) && (((stdnum.words(["GD8888", "HA8888"])).contains(stdnum.part(number, 0i64, 6i64))))) {
+            if !(stdnum.isdigits(stdnum.part(number, 6i64, std.i64.MAX))) {
+                fail .InvalidFormat
+            }
+            if ((number.starts_with("GD")) && ((stdnum.decimal(stdnum.part(number, 6i64, 9i64))? < 500i64))) {
+            } else {
+                if ((number.starts_with("HA")) && ((stdnum.decimal(stdnum.part(number, 6i64, 9i64))? >= 500i64))) {
+                } else {
+                    fail .InvalidComponent
+                }
+            }
+            if stdnum.remainder(stdnum.part(number, 6i64, 9i64), 97i64)? != stdnum.decimal(stdnum.part(number, 9i64, 11i64))? {
+                fail .InvalidChecksum
+            }
+        } else {
+            if (((stdnum.numbers([9i64, 12i64])).contains(stdnum.size(number)))) {
+                if !(stdnum.isdigits(number)) {
+                    fail .InvalidFormat
+                }
+                if stdnum.decimal(stdnum.part(number, 0, 3i64))? >= 100i64 {
+                    if ((!(stdnum.numbers([0i64, 42i64, 55i64])).contains(stdnum.gb.vat.checksum(stdnum.part(number, 0, 9i64))?))) {
+                        fail .InvalidChecksum
+                    }
+                } else {
+                    if stdnum.gb.vat.checksum(stdnum.part(number, 0, 9i64))? != 0i64 {
+                        fail .InvalidChecksum
+                    }
+                }
+            } else {
+                fail .InvalidLength
+            }
+        }
+    }
+    return number
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.gb.vat.compact(input)?
+    if stdnum.size(number) == 5i64 {
+        return number.clone()
+    }
+    if stdnum.size(number) == 12i64 {
+        return std.text.join([
+            stdnum.part(number, 0, 3i64),
+            " ",
+            stdnum.part(number, 3i64, 7i64),
+            " ",
+            stdnum.part(number, 7i64, 9i64),
+            " ",
+            stdnum.part(number, 9i64, std.i64.MAX),
+        ], "")
+    }
+    return std.text.join([
+        stdnum.part(number, 0, 3i64),
+        " ",
+        stdnum.part(number, 3i64, 7i64),
+        " ",
+        stdnum.part(number, 7i64, std.i64.MAX),
+    ], "")
+}
+
+/// Check if the number is a valid VAT number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

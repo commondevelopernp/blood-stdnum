@@ -1,0 +1,37 @@
+// Adapted from python-stdnum 2.2, de/wkn.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2015 Arthur de Jong
+
+namespace stdnum.de.wkn
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return std.text.upper(stdnum.clean(input, " ", 1024)?)
+}
+
+/// Check if the number provided is valid.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.de.wkn.compact(input)?
+    let acc1: bool = true
+    let seq3: str = number
+    for idx2 in 0..stdnum.size(seq3).to_u64() {
+        if !(((("0123456789ABCDEFGH JKLMN PQRSTUVWXYZ").contains(stdnum.at(seq3, idx2.to_i64())?)))) { acc1 = false; break }
+    }
+    if !(acc1) {
+        fail .InvalidFormat
+    }
+    if stdnum.size(number) != 6i64 {
+        fail .InvalidLength
+    }
+    return number
+}
+
+/// Convert the number to an ISIN.
+pub fn to_isin(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.isin.from_natid("DE", input)?
+}
+
+/// Check if the number provided is valid.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

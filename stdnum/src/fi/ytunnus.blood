@@ -1,0 +1,31 @@
+// Adapted from python-stdnum 2.2, fi/ytunnus.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2015 Holvi Payment Services Oy
+// Copyright (C) 2015 Arthur de Jong
+
+namespace stdnum.fi.ytunnus
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.fi.alv.compact(input)?
+}
+
+/// Check if the number is a valid business identifier.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.fi.alv.validate(input)?
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.fi.ytunnus.compact(input)?
+    return std.text.join([
+        stdnum.part(number, 0, 7i64),
+        "-",
+        stdnum.part(number, 7i64, std.i64.MAX),
+    ], "")
+}
+
+/// Check if the number is a valid business identifier.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

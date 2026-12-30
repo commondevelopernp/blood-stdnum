@@ -1,0 +1,62 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Examples and reference outputs from python-stdnum 2.2. See NOTICE.md.
+namespace stdnum.tests
+
+test "registry and country aliases" {
+    provide { std.sys.Clock.Live } {
+        assert stdnum.formats().len() == 249
+        let .Some(key) = stdnum.get_cc_module("ES", "vat") else { assert false; return }
+        assert key == "es.nif"
+        assert stdnum.validate(key, "ES 54362315-K")? == "54362315K"
+        assert !stdnum.is_valid("unknown", "123")
+    }
+}
+
+test "specific validation errors" {
+    assert (try stdnum.es.dni.validate("54362315Z")) is .Err(.InvalidChecksum)
+    assert (try stdnum.es.dni.validate("54362315")) is .Err(.InvalidLength)
+    assert (try stdnum.es.dni.validate("hello")) is .Err(.InvalidFormat)
+    assert (try stdnum.us.ssn.validate("000-12-3456")) is .Err(.InvalidComponent)
+}
+
+test "unicode and limits" {
+    assert stdnum.es.dni.validate("５４３６２３１５—k")? == "54362315K"
+    assert (try stdnum.clean("１２３", "", 2)) is .Err(.InvalidLength)
+    assert !stdnum.luhn.is_valid("")
+    assert stdnum.luhn.calc_check_digit("7992739871")? == "3"
+    assert stdnum.iso7064.mod_97_10.checksum("123456789012345678901234567890")? == 52
+}
+
+test "GS1 and ISBN formatting" {
+    assert stdnum.gs1_128.validate("(17)181119(01)38425876095074(37)1")? == "013842587609507417181119371"
+    assert stdnum.isbn.format("9789024538270")? == "978-90-245-3827-0"
+}
+
+priv layer ExampleGateway: stdnum.online.Gateway {
+    fn send(request: stdnum.online.Request) -> Vec<Map<str, str>> fails { stdnum.online.NetworkError } {
+        let response: Map<str, str> = Map.new()
+        if request.operation == "checkVat" {
+            response.insert("id", request.fields.lookup("vatNumber") ?? "")
+        } else {
+            response.insert("RGE_RUC", request.fields.lookup("value") ?? "")
+        }
+        [response]
+    }
+}
+
+test "lookup requests via injected transport" {
+    provide { ExampleGateway } {
+        let vat = stdnum.eu.vat.check_vies("ES 54362315-K")?
+        assert (vat.lookup("id") ?? "") == "54362315K"
+        let row = stdnum.r#do.cedula.check_dgii("001-1391820-5")?
+        assert (row.lookup("cedula") ?? "") == "00113918205"
+    }
+}
+
+test "optional parameters and empty GS1" {
+    assert !stdnum.gs1_128.is_valid("")
+    assert stdnum.gs1_128.validate("")? == ""
+    assert !stdnum.luhn.is_valid_with("ABZ", "0123456789ABCDEF")
+    assert stdnum.iban.is_valid_with("GB82 WEST 1234 5698 7654 32", false)
+    assert stdnum.luhn.is_valid_with("79927398713", "0123456789")
+}

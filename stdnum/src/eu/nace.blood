@@ -1,0 +1,72 @@
+// Adapted from python-stdnum 2.2, eu/nace.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2017-2025 Arthur de Jong
+
+namespace stdnum.eu.nace
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.clean(input, ".", 1024)?
+}
+
+pub fn info(input: str) -> Map<str, str> fails { stdnum.ValidationError } {
+    info_with(input, "2.1")?
+}
+
+pub fn info_with(input: str, arg_revision: str) -> Map<str, str> fails { stdnum.ValidationError } {
+    let n = validate_with(input, arg_revision)?
+    return stdnum.numdb.lookup(stdnum.concat("eu/nace", arg_revision.replace(".", "")), n)
+}
+
+/// Lookup the category label for the number.
+pub fn get_label(input: str) -> str fails { stdnum.ValidationError } {
+    get_label_with(input, "2.1")?
+}
+
+pub fn get_label_with(input: str, arg_revision: str) -> str fails { stdnum.ValidationError } {
+    return info_with(input, arg_revision)?.lookup("label") ?? { fail .InvalidComponent }
+}
+
+pub fn label(input: str) -> str fails { stdnum.ValidationError } {
+    label_with(input, "2.0")?
+}
+
+pub fn label_with(input: str, arg_revision: str) -> str fails { stdnum.ValidationError } {
+    return info_with(input, arg_revision)?.lookup("label") ?? { fail .InvalidComponent }
+}
+
+/// Check if the number is a valid NACE.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    validate_with(input, "2.1")?
+}
+
+pub fn validate_with(input: str, arg_revision: str) -> str fails { stdnum.ValidationError } {
+    let n = compact(input)?
+    if stdnum.size(n) > 4 { fail .InvalidLength }
+    if stdnum.size(n) == 1 {
+        if !stdnum.isalpha(n) { fail .InvalidFormat }
+    } else {
+        if !stdnum.isdigits(n) { fail .InvalidFormat }
+    }
+    let db = stdnum.concat("eu/nace", arg_revision.replace(".", ""))
+    for p in stdnum.numdb.info(db, n) {
+        if p.properties.is_empty() { fail .InvalidComponent }
+    }
+    return n
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.eu.nace.compact(input)?
+    return stdnum.strip(std.text.join(stdnum.words([stdnum.part(number, 0, 2i64), stdnum.part(number, 2i64, std.i64.MAX)]), "."), ".", true, true)
+}
+
+/// Check if the number is a valid NACE.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}
+
+pub fn is_valid_with(input: str, arg_revision: str) -> bool {
+    let n = validate_with(input, arg_revision) ?? { return false }
+    !n.is_empty()
+}

@@ -1,0 +1,376 @@
+// Adapted from python-stdnum 2.2, de/stnr.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2017 Holvi Payment Services
+// Copyright (C) 2018-2019 Arthur de Jong
+
+namespace stdnum.de.stnr
+
+pub fn _clean_region(arg_region: str) -> str fails { stdnum.ValidationError } {
+    let acc1: Vec<str> = []
+    let seq3: str = std.text.lower(arg_region)
+    for idx2 in 0..stdnum.size(seq3).to_u64() {
+        if !(((("abcdefghijklmnopqrstvwxyz").contains(stdnum.at(seq3, idx2.to_i64())?)))) { continue }
+        acc1.push(stdnum.at(seq3, idx2.to_i64())?)
+    }
+    return std.text.join(acc1, "")
+}
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.clean(input, " -./,", 1024)?
+}
+
+/// Check if the number is a valid tax number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    validate_with(input, "")?
+}
+
+pub fn validate_with(input: str, arg_region: str) -> str fails { stdnum.ValidationError } {
+    let n = compact(input)?
+    if !stdnum.isdigits(n) { fail .InvalidFormat }
+    if n.len() != 10 && n.len() != 11 && n.len() != 13 { fail .InvalidLength }
+    let area = _clean_region(arg_region)?
+    let known = arg_region.is_empty()
+    if arg_region.is_empty() || area == "badenwrttemberg" {
+        known = true
+        if !stdnum.captures(r"^(\d{2})(\d{3})(\d{4})(\d{1})$|^28(\d{2})0(\d{3})(\d{4})(\d{1})$", n).is_empty() { return n.clone() }
+    }
+    if arg_region.is_empty() || area == "bayern" {
+        known = true
+        if !stdnum.captures(r"^(\d{3})(\d{3})(\d{4})(\d{1})$|^9(\d{3})0(\d{3})(\d{4})(\d{1})$", n).is_empty() { return n.clone() }
+    }
+    if arg_region.is_empty() || area == "berlin" {
+        known = true
+        if !stdnum.captures(r"^(\d{2})(\d{3})(\d{4})(\d{1})$|^11(\d{2})0(\d{3})(\d{4})(\d{1})$", n).is_empty() { return n.clone() }
+    }
+    if arg_region.is_empty() || area == "brandenbrg" {
+        known = true
+        if !stdnum.captures(r"^0(\d{2})(\d{3})(\d{4})(\d{1})$|^30(\d{2})0(\d{3})(\d{4})(\d{1})$", n).is_empty() { return n.clone() }
+    }
+    if arg_region.is_empty() || area == "bremen" {
+        known = true
+        if !stdnum.captures(r"^(\d{2})(\d{3})(\d{4})(\d{1})$|^24(\d{2})0(\d{3})(\d{4})(\d{1})$", n).is_empty() { return n.clone() }
+    }
+    if arg_region.is_empty() || area == "hambrg" {
+        known = true
+        if !stdnum.captures(r"^(\d{2})(\d{3})(\d{4})(\d{1})$|^22(\d{2})0(\d{3})(\d{4})(\d{1})$", n).is_empty() { return n.clone() }
+    }
+    if arg_region.is_empty() || area == "hessen" {
+        known = true
+        if !stdnum.captures(r"^0(\d{2})(\d{3})(\d{4})(\d{1})$|^26(\d{2})0(\d{3})(\d{4})(\d{1})$", n).is_empty() { return n.clone() }
+    }
+    if arg_region.is_empty() || area == "mecklenbrgvorpommern" {
+        known = true
+        if !stdnum.captures(r"^0(\d{2})(\d{3})(\d{4})(\d{1})$|^40(\d{2})0(\d{3})(\d{4})(\d{1})$", n).is_empty() { return n.clone() }
+    }
+    if arg_region.is_empty() || area == "niedersachsen" {
+        known = true
+        if !stdnum.captures(r"^(\d{2})(\d{3})(\d{4})(\d{1})$|^23(\d{2})0(\d{3})(\d{4})(\d{1})$", n).is_empty() { return n.clone() }
+    }
+    if arg_region.is_empty() || area == "nordrheinwestfalen" {
+        known = true
+        if !stdnum.captures(r"^(\d{3})(\d{4})(\d{3})(\d{1})$|^5(\d{3})0(\d{4})(\d{3})(\d{1})$", n).is_empty() { return n.clone() }
+    }
+    if arg_region.is_empty() || area == "rheinlandpfalz" {
+        known = true
+        if !stdnum.captures(r"^(\d{2})(\d{3})(\d{4})(\d{1})$|^27(\d{2})0(\d{3})(\d{4})(\d{1})$", n).is_empty() { return n.clone() }
+    }
+    if arg_region.is_empty() || area == "saarland" {
+        known = true
+        if !stdnum.captures(r"^0(\d{2})(\d{3})(\d{4})(\d{1})$|^10(\d{2})0(\d{3})(\d{4})(\d{1})$", n).is_empty() { return n.clone() }
+    }
+    if arg_region.is_empty() || area == "sachsen" {
+        known = true
+        if !stdnum.captures(r"^2(\d{2})(\d{3})(\d{4})(\d{1})$|^32(\d{2})0(\d{3})(\d{4})(\d{1})$", n).is_empty() { return n.clone() }
+    }
+    if arg_region.is_empty() || area == "sachsenanhalt" {
+        known = true
+        if !stdnum.captures(r"^1(\d{2})(\d{3})(\d{4})(\d{1})$|^31(\d{2})0(\d{3})(\d{4})(\d{1})$", n).is_empty() { return n.clone() }
+    }
+    if arg_region.is_empty() || area == "schleswigholstein" {
+        known = true
+        if !stdnum.captures(r"^(\d{2})(\d{3})(\d{4})(\d{1})$|^21(\d{2})0(\d{3})(\d{4})(\d{1})$", n).is_empty() { return n.clone() }
+    }
+    if arg_region.is_empty() || area == "thringen" {
+        known = true
+        if !stdnum.captures(r"^1(\d{2})(\d{3})(\d{4})(\d{1})$|^41(\d{2})0(\d{3})(\d{4})(\d{1})$", n).is_empty() { return n.clone() }
+    }
+    if !known { fail .InvalidComponent }
+    fail .InvalidFormat
+}
+
+/// Return a list of regions this number is valid for.
+pub fn guess_regions(input: str) -> Vec<str> fails { stdnum.ValidationError } {
+    let n = compact(input)?
+    let results: Vec<str> = []
+    if !stdnum.captures(r"^(\d{2})(\d{3})(\d{4})(\d{1})$|^28(\d{2})0(\d{3})(\d{4})(\d{1})$", n).is_empty() { results.push("Baden-Württemberg") }
+    if !stdnum.captures(r"^(\d{3})(\d{3})(\d{4})(\d{1})$|^9(\d{3})0(\d{3})(\d{4})(\d{1})$", n).is_empty() { results.push("Bayern") }
+    if !stdnum.captures(r"^(\d{2})(\d{3})(\d{4})(\d{1})$|^11(\d{2})0(\d{3})(\d{4})(\d{1})$", n).is_empty() { results.push("Berlin") }
+    if !stdnum.captures(r"^0(\d{2})(\d{3})(\d{4})(\d{1})$|^30(\d{2})0(\d{3})(\d{4})(\d{1})$", n).is_empty() { results.push("Brandenburg") }
+    if !stdnum.captures(r"^(\d{2})(\d{3})(\d{4})(\d{1})$|^24(\d{2})0(\d{3})(\d{4})(\d{1})$", n).is_empty() { results.push("Bremen") }
+    if !stdnum.captures(r"^(\d{2})(\d{3})(\d{4})(\d{1})$|^22(\d{2})0(\d{3})(\d{4})(\d{1})$", n).is_empty() { results.push("Hamburg") }
+    if !stdnum.captures(r"^0(\d{2})(\d{3})(\d{4})(\d{1})$|^26(\d{2})0(\d{3})(\d{4})(\d{1})$", n).is_empty() { results.push("Hessen") }
+    if !stdnum.captures(r"^0(\d{2})(\d{3})(\d{4})(\d{1})$|^40(\d{2})0(\d{3})(\d{4})(\d{1})$", n).is_empty() { results.push("Mecklenburg-Vorpommern") }
+    if !stdnum.captures(r"^(\d{2})(\d{3})(\d{4})(\d{1})$|^23(\d{2})0(\d{3})(\d{4})(\d{1})$", n).is_empty() { results.push("Niedersachsen") }
+    if !stdnum.captures(r"^(\d{3})(\d{4})(\d{3})(\d{1})$|^5(\d{3})0(\d{4})(\d{3})(\d{1})$", n).is_empty() { results.push("Nordrhein-Westfalen") }
+    if !stdnum.captures(r"^(\d{2})(\d{3})(\d{4})(\d{1})$|^27(\d{2})0(\d{3})(\d{4})(\d{1})$", n).is_empty() { results.push("Rheinland-Pfalz") }
+    if !stdnum.captures(r"^0(\d{2})(\d{3})(\d{4})(\d{1})$|^10(\d{2})0(\d{3})(\d{4})(\d{1})$", n).is_empty() { results.push("Saarland") }
+    if !stdnum.captures(r"^2(\d{2})(\d{3})(\d{4})(\d{1})$|^32(\d{2})0(\d{3})(\d{4})(\d{1})$", n).is_empty() { results.push("Sachsen") }
+    if !stdnum.captures(r"^1(\d{2})(\d{3})(\d{4})(\d{1})$|^31(\d{2})0(\d{3})(\d{4})(\d{1})$", n).is_empty() { results.push("Sachsen-Anhalt") }
+    if !stdnum.captures(r"^(\d{2})(\d{3})(\d{4})(\d{1})$|^21(\d{2})0(\d{3})(\d{4})(\d{1})$", n).is_empty() { results.push("Schleswig-Holstein") }
+    if !stdnum.captures(r"^1(\d{2})(\d{3})(\d{4})(\d{1})$|^41(\d{2})0(\d{3})(\d{4})(\d{1})$", n).is_empty() { results.push("Thüringen") }
+    results.sort()
+    return results
+}
+
+/// Convert the number to a regional (10 or 11 digit) number.
+pub fn to_regional_number(input: str) -> str fails { stdnum.ValidationError } {
+    let n = compact(input)?
+    let results: Vec<str> = []
+    if !n.is_empty() {
+        let g = stdnum.captures(r"^28(\d{2})0(\d{3})(\d{4})(\d{1})$", n)
+        if g.len() == 5 { results.push("${g[1]}${g[2]}${g[3]}${g[4]}") }
+    }
+    if !n.is_empty() {
+        let g = stdnum.captures(r"^9(\d{3})0(\d{3})(\d{4})(\d{1})$", n)
+        if g.len() == 5 { results.push("${g[1]}${g[2]}${g[3]}${g[4]}") }
+    }
+    if !n.is_empty() {
+        let g = stdnum.captures(r"^11(\d{2})0(\d{3})(\d{4})(\d{1})$", n)
+        if g.len() == 5 { results.push("${g[1]}${g[2]}${g[3]}${g[4]}") }
+    }
+    if !n.is_empty() {
+        let g = stdnum.captures(r"^30(\d{2})0(\d{3})(\d{4})(\d{1})$", n)
+        if g.len() == 5 { results.push("0${g[1]}${g[2]}${g[3]}${g[4]}") }
+    }
+    if !n.is_empty() {
+        let g = stdnum.captures(r"^24(\d{2})0(\d{3})(\d{4})(\d{1})$", n)
+        if g.len() == 5 { results.push("${g[1]}${g[2]}${g[3]}${g[4]}") }
+    }
+    if !n.is_empty() {
+        let g = stdnum.captures(r"^22(\d{2})0(\d{3})(\d{4})(\d{1})$", n)
+        if g.len() == 5 { results.push("${g[1]}${g[2]}${g[3]}${g[4]}") }
+    }
+    if !n.is_empty() {
+        let g = stdnum.captures(r"^26(\d{2})0(\d{3})(\d{4})(\d{1})$", n)
+        if g.len() == 5 { results.push("0${g[1]}${g[2]}${g[3]}${g[4]}") }
+    }
+    if !n.is_empty() {
+        let g = stdnum.captures(r"^40(\d{2})0(\d{3})(\d{4})(\d{1})$", n)
+        if g.len() == 5 { results.push("0${g[1]}${g[2]}${g[3]}${g[4]}") }
+    }
+    if !n.is_empty() {
+        let g = stdnum.captures(r"^23(\d{2})0(\d{3})(\d{4})(\d{1})$", n)
+        if g.len() == 5 { results.push("${g[1]}${g[2]}${g[3]}${g[4]}") }
+    }
+    if !n.is_empty() {
+        let g = stdnum.captures(r"^5(\d{3})0(\d{4})(\d{3})(\d{1})$", n)
+        if g.len() == 5 { results.push("${g[1]}${g[2]}${g[3]}${g[4]}") }
+    }
+    if !n.is_empty() {
+        let g = stdnum.captures(r"^27(\d{2})0(\d{3})(\d{4})(\d{1})$", n)
+        if g.len() == 5 { results.push("${g[1]}${g[2]}${g[3]}${g[4]}") }
+    }
+    if !n.is_empty() {
+        let g = stdnum.captures(r"^10(\d{2})0(\d{3})(\d{4})(\d{1})$", n)
+        if g.len() == 5 { results.push("0${g[1]}${g[2]}${g[3]}${g[4]}") }
+    }
+    if !n.is_empty() {
+        let g = stdnum.captures(r"^32(\d{2})0(\d{3})(\d{4})(\d{1})$", n)
+        if g.len() == 5 { results.push("2${g[1]}${g[2]}${g[3]}${g[4]}") }
+    }
+    if !n.is_empty() {
+        let g = stdnum.captures(r"^31(\d{2})0(\d{3})(\d{4})(\d{1})$", n)
+        if g.len() == 5 { results.push("1${g[1]}${g[2]}${g[3]}${g[4]}") }
+    }
+    if !n.is_empty() {
+        let g = stdnum.captures(r"^21(\d{2})0(\d{3})(\d{4})(\d{1})$", n)
+        if g.len() == 5 { results.push("${g[1]}${g[2]}${g[3]}${g[4]}") }
+    }
+    if !n.is_empty() {
+        let g = stdnum.captures(r"^41(\d{2})0(\d{3})(\d{4})(\d{1})$", n)
+        if g.len() == 5 { results.push("1${g[1]}${g[2]}${g[3]}${g[4]}") }
+    }
+    if results.len() > 1 { fail .InvalidComponent }
+    return results.get_cloned(0) ?? { fail .InvalidFormat }
+}
+
+/// Convert the number to the nationally unique number.
+pub fn to_country_number(input: str) -> str fails { stdnum.ValidationError } {
+    to_country_number_with(input, "")?
+}
+
+pub fn to_country_number_with(input: str, arg_region: str) -> str fails { stdnum.ValidationError } {
+    let n = compact(input)?
+    let results: Vec<str> = []
+    let area = _clean_region(arg_region)?
+    if arg_region.is_empty() || area == "badenwrttemberg" {
+        let g = stdnum.captures(r"^(\d{2})(\d{3})(\d{4})(\d{1})$", n)
+        if g.len() == 5 { results.push("28${g[1]}0${g[2]}${g[3]}${g[4]}") }
+    }
+    if arg_region.is_empty() || area == "bayern" {
+        let g = stdnum.captures(r"^(\d{3})(\d{3})(\d{4})(\d{1})$", n)
+        if g.len() == 5 { results.push("9${g[1]}0${g[2]}${g[3]}${g[4]}") }
+    }
+    if arg_region.is_empty() || area == "berlin" {
+        let g = stdnum.captures(r"^(\d{2})(\d{3})(\d{4})(\d{1})$", n)
+        if g.len() == 5 { results.push("11${g[1]}0${g[2]}${g[3]}${g[4]}") }
+    }
+    if arg_region.is_empty() || area == "brandenbrg" {
+        let g = stdnum.captures(r"^0(\d{2})(\d{3})(\d{4})(\d{1})$", n)
+        if g.len() == 5 { results.push("30${g[1]}0${g[2]}${g[3]}${g[4]}") }
+    }
+    if arg_region.is_empty() || area == "bremen" {
+        let g = stdnum.captures(r"^(\d{2})(\d{3})(\d{4})(\d{1})$", n)
+        if g.len() == 5 { results.push("24${g[1]}0${g[2]}${g[3]}${g[4]}") }
+    }
+    if arg_region.is_empty() || area == "hambrg" {
+        let g = stdnum.captures(r"^(\d{2})(\d{3})(\d{4})(\d{1})$", n)
+        if g.len() == 5 { results.push("22${g[1]}0${g[2]}${g[3]}${g[4]}") }
+    }
+    if arg_region.is_empty() || area == "hessen" {
+        let g = stdnum.captures(r"^0(\d{2})(\d{3})(\d{4})(\d{1})$", n)
+        if g.len() == 5 { results.push("26${g[1]}0${g[2]}${g[3]}${g[4]}") }
+    }
+    if arg_region.is_empty() || area == "mecklenbrgvorpommern" {
+        let g = stdnum.captures(r"^0(\d{2})(\d{3})(\d{4})(\d{1})$", n)
+        if g.len() == 5 { results.push("40${g[1]}0${g[2]}${g[3]}${g[4]}") }
+    }
+    if arg_region.is_empty() || area == "niedersachsen" {
+        let g = stdnum.captures(r"^(\d{2})(\d{3})(\d{4})(\d{1})$", n)
+        if g.len() == 5 { results.push("23${g[1]}0${g[2]}${g[3]}${g[4]}") }
+    }
+    if arg_region.is_empty() || area == "nordrheinwestfalen" {
+        let g = stdnum.captures(r"^(\d{3})(\d{4})(\d{3})(\d{1})$", n)
+        if g.len() == 5 { results.push("5${g[1]}0${g[2]}${g[3]}${g[4]}") }
+    }
+    if arg_region.is_empty() || area == "rheinlandpfalz" {
+        let g = stdnum.captures(r"^(\d{2})(\d{3})(\d{4})(\d{1})$", n)
+        if g.len() == 5 { results.push("27${g[1]}0${g[2]}${g[3]}${g[4]}") }
+    }
+    if arg_region.is_empty() || area == "saarland" {
+        let g = stdnum.captures(r"^0(\d{2})(\d{3})(\d{4})(\d{1})$", n)
+        if g.len() == 5 { results.push("10${g[1]}0${g[2]}${g[3]}${g[4]}") }
+    }
+    if arg_region.is_empty() || area == "sachsen" {
+        let g = stdnum.captures(r"^2(\d{2})(\d{3})(\d{4})(\d{1})$", n)
+        if g.len() == 5 { results.push("32${g[1]}0${g[2]}${g[3]}${g[4]}") }
+    }
+    if arg_region.is_empty() || area == "sachsenanhalt" {
+        let g = stdnum.captures(r"^1(\d{2})(\d{3})(\d{4})(\d{1})$", n)
+        if g.len() == 5 { results.push("31${g[1]}0${g[2]}${g[3]}${g[4]}") }
+    }
+    if arg_region.is_empty() || area == "schleswigholstein" {
+        let g = stdnum.captures(r"^(\d{2})(\d{3})(\d{4})(\d{1})$", n)
+        if g.len() == 5 { results.push("21${g[1]}0${g[2]}${g[3]}${g[4]}") }
+    }
+    if arg_region.is_empty() || area == "thringen" {
+        let g = stdnum.captures(r"^1(\d{2})(\d{3})(\d{4})(\d{1})$", n)
+        if g.len() == 5 { results.push("41${g[1]}0${g[2]}${g[3]}${g[4]}") }
+    }
+    if results.len() > 1 { fail .InvalidComponent }
+    return results.get_cloned(0) ?? { fail .InvalidFormat }
+}
+
+/// Reformat the passed number to the standard format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    format_with(input, "")?
+}
+
+pub fn format_with(input: str, arg_region: str) -> str fails { stdnum.ValidationError } {
+    let n = compact(input)?
+    let area = _clean_region(arg_region)?
+    let known = arg_region.is_empty()
+    if arg_region.is_empty() || area == "badenwrttemberg" {
+        known = true
+        let g = stdnum.captures(r"^(\d{2})(\d{3})(\d{4})(\d{1})$", n)
+        if g.len() == 5 { return "${g[1]}/${g[2]}/${g[3]}${g[4]}" }
+    }
+    if arg_region.is_empty() || area == "bayern" {
+        known = true
+        let g = stdnum.captures(r"^(\d{3})(\d{3})(\d{4})(\d{1})$", n)
+        if g.len() == 5 { return "${g[1]}/${g[2]}/${g[3]}${g[4]}" }
+    }
+    if arg_region.is_empty() || area == "berlin" {
+        known = true
+        let g = stdnum.captures(r"^(\d{2})(\d{3})(\d{4})(\d{1})$", n)
+        if g.len() == 5 { return "${g[1]}/${g[2]}/${g[3]}${g[4]}" }
+    }
+    if arg_region.is_empty() || area == "brandenbrg" {
+        known = true
+        let g = stdnum.captures(r"^0(\d{2})(\d{3})(\d{4})(\d{1})$", n)
+        if g.len() == 5 { return "0${g[1]}/${g[2]}/${g[3]}${g[4]}" }
+    }
+    if arg_region.is_empty() || area == "bremen" {
+        known = true
+        let g = stdnum.captures(r"^(\d{2})(\d{3})(\d{4})(\d{1})$", n)
+        if g.len() == 5 { return "${g[1]}/${g[2]}/${g[3]}${g[4]}" }
+    }
+    if arg_region.is_empty() || area == "hambrg" {
+        known = true
+        let g = stdnum.captures(r"^(\d{2})(\d{3})(\d{4})(\d{1})$", n)
+        if g.len() == 5 { return "${g[1]}/${g[2]}/${g[3]}${g[4]}" }
+    }
+    if arg_region.is_empty() || area == "hessen" {
+        known = true
+        let g = stdnum.captures(r"^0(\d{2})(\d{3})(\d{4})(\d{1})$", n)
+        if g.len() == 5 { return "0${g[1]}/${g[2]}/${g[3]}${g[4]}" }
+    }
+    if arg_region.is_empty() || area == "mecklenbrgvorpommern" {
+        known = true
+        let g = stdnum.captures(r"^0(\d{2})(\d{3})(\d{4})(\d{1})$", n)
+        if g.len() == 5 { return "0${g[1]}/${g[2]}/${g[3]}${g[4]}" }
+    }
+    if arg_region.is_empty() || area == "niedersachsen" {
+        known = true
+        let g = stdnum.captures(r"^(\d{2})(\d{3})(\d{4})(\d{1})$", n)
+        if g.len() == 5 { return "${g[1]}/${g[2]}/${g[3]}${g[4]}" }
+    }
+    if arg_region.is_empty() || area == "nordrheinwestfalen" {
+        known = true
+        let g = stdnum.captures(r"^(\d{3})(\d{4})(\d{3})(\d{1})$", n)
+        if g.len() == 5 { return "${g[1]}/${g[2]}/${g[3]}${g[4]}" }
+    }
+    if arg_region.is_empty() || area == "rheinlandpfalz" {
+        known = true
+        let g = stdnum.captures(r"^(\d{2})(\d{3})(\d{4})(\d{1})$", n)
+        if g.len() == 5 { return "${g[1]}/${g[2]}/${g[3]}${g[4]}" }
+    }
+    if arg_region.is_empty() || area == "saarland" {
+        known = true
+        let g = stdnum.captures(r"^0(\d{2})(\d{3})(\d{4})(\d{1})$", n)
+        if g.len() == 5 { return "0${g[1]}/${g[2]}/${g[3]}${g[4]}" }
+    }
+    if arg_region.is_empty() || area == "sachsen" {
+        known = true
+        let g = stdnum.captures(r"^2(\d{2})(\d{3})(\d{4})(\d{1})$", n)
+        if g.len() == 5 { return "2${g[1]}/${g[2]}/${g[3]}${g[4]}" }
+    }
+    if arg_region.is_empty() || area == "sachsenanhalt" {
+        known = true
+        let g = stdnum.captures(r"^1(\d{2})(\d{3})(\d{4})(\d{1})$", n)
+        if g.len() == 5 { return "1${g[1]}/${g[2]}/${g[3]}${g[4]}" }
+    }
+    if arg_region.is_empty() || area == "schleswigholstein" {
+        known = true
+        let g = stdnum.captures(r"^(\d{2})(\d{3})(\d{4})(\d{1})$", n)
+        if g.len() == 5 { return "${g[1]}/${g[2]}/${g[3]}${g[4]}" }
+    }
+    if arg_region.is_empty() || area == "thringen" {
+        known = true
+        let g = stdnum.captures(r"^1(\d{2})(\d{3})(\d{4})(\d{1})$", n)
+        if g.len() == 5 { return "1${g[1]}/${g[2]}/${g[3]}${g[4]}" }
+    }
+    if !known { fail .InvalidComponent }
+    return n
+}
+
+/// Check if the number is a valid tax number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}
+
+pub fn is_valid_with(input: str, arg_region: str) -> bool {
+    let n = validate_with(input, arg_region) ?? { return false }
+    !n.is_empty()
+}

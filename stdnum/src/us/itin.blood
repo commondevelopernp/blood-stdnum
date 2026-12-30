@@ -1,0 +1,40 @@
+// Adapted from python-stdnum 2.2, us/itin.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2013 Arthur de Jong
+
+namespace stdnum.us.itin
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.clean(input, "-", 1024)?
+}
+
+/// Check if the number is a valid ITIN.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let v_match: Vec<str> = stdnum.captures(r"^([0-9]{3})-?([0-9]{2})-?[0-9]{4}$", stdnum.clean(input, "", 1024)?)
+    if !(!v_match.is_empty()) {
+        fail .InvalidFormat
+    }
+    let v_area: str = (v_match.get_cloned(1) ?? "")
+    let v_group: str = (v_match.get_cloned(2) ?? "")
+    if (((stdnum.at(v_area, 0i64)? != "9")) || ((!(stdnum.words(["71", "88", "92", "86", "77", "70", "76", "78", "80", "95",
+        "85", "75", "81", "91", "73", "72", "84", "90", "96", "87",
+        "97", "99", "74", "79", "83", "94", "98", "82"])).contains(v_group)))) {
+        fail .InvalidComponent
+    }
+    return stdnum.us.itin.compact(input)?
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = input.clone()
+    if stdnum.size(input) == 9i64 {
+        number = stdnum.concat(stdnum.concat(stdnum.concat(stdnum.concat(stdnum.part(input, 0, 3i64), "-"), stdnum.part(input, 3i64, 5i64)), "-"), stdnum.part(input, 5i64, std.i64.MAX))
+    }
+    return number
+}
+
+/// Check if the number is a valid ITIN.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

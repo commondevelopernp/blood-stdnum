@@ -1,0 +1,67 @@
+// Adapted from python-stdnum 2.2, damm.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2016-2026 Arthur de Jong
+
+namespace stdnum.damm
+
+/// Calculate the Damm checksum over the provided number.
+pub fn checksum(input: str) -> i64 fails { stdnum.ValidationError } {
+    checksum_with(input, [])?
+}
+
+pub fn checksum_with(input: str, arg_table: Vec<Vec<i64>>) -> i64 fails { stdnum.ValidationError } {
+    let default_table = "0317598642709215486342068713591750983426612304597836742095815869720134894536201794386172052581436790"
+    let state: u64 = 0
+    for i in 0..input.len() {
+        let b = input.byte(i)
+        if b < 48 || b > 57 { fail .InvalidFormat }
+        let digit = (b - 48).to_u64()
+        if arg_table.is_empty() {
+            state = (default_table.byte(state * 10 + digit) - 48).to_u64()
+        } else {
+            if state >= arg_table.len() || digit >= arg_table[state].len() { fail .InvalidComponent }
+            let value = arg_table[state][digit]
+            if value < 0 || value > 9 { fail .InvalidComponent }
+            state = value.to_u64()
+        }
+    }
+    return state.to_i64()
+}
+
+/// Check if the number provided passes the Damm algorithm.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    validate_with(input, [])?
+}
+
+pub fn validate_with(input: str, arg_table: Vec<Vec<i64>>) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.clean(input, "", (1024i64 * 1024i64))?
+    if number.is_empty() {
+        fail .InvalidFormat
+    }
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if stdnum.damm.checksum_with(number, arg_table)? != 0i64 {
+        fail .InvalidChecksum
+    }
+    return number
+}
+
+/// Calculate the extra digit that should be appended to the number to make it a valid number.
+pub fn calc_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    calc_check_digit_with(input, [])?
+}
+
+pub fn calc_check_digit_with(input: str, arg_table: Vec<Vec<i64>>) -> str fails { stdnum.ValidationError } {
+    return std.text.show(stdnum.damm.checksum_with(input, arg_table)?)
+}
+
+/// Check if the number provided passes the Damm algorithm.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}
+
+pub fn is_valid_with(input: str, arg_table: Vec<Vec<i64>>) -> bool {
+    let n = validate_with(input, arg_table) ?? { return false }
+    !n.is_empty()
+}

@@ -1,0 +1,62 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Examples and reference outputs from python-stdnum 2.2. See NOTICE.md.
+namespace stdnum.tests
+
+test "reference ro.cf" {
+    assert stdnum.ro.cf.validate("RO 185 472 90")? == "RO18547290"
+    assert stdnum.ro.cf.is_valid("RO 185 472 90")
+    assert !stdnum.ro.cf.is_valid("0")
+    assert stdnum.ro.cf.compact("RO 185 472 90")? == "RO18547290"
+    assert stdnum.ro.cf.calc_check_digit("1854729")? == "0"
+}
+
+test "reference ro.cnp" {
+    assert stdnum.ro.cnp.validate("1630615123457")? == "1630615123457"
+    assert stdnum.ro.cnp.is_valid("1630615123457")
+    assert !stdnum.ro.cnp.is_valid("0800101221142")
+    assert stdnum.ro.cnp.compact("1630615123457")? == "1630615123457"
+    assert stdnum.ro.cnp.calc_check_digit("163061512345")? == "7"
+    assert stdnum.ro.cnp.get_birth_date("1630615123457")? == "1963-06-15"
+    assert stdnum.ro.cnp.get_county("1630615123457")? == "Cluj"
+}
+
+test "reference ro.cui" {
+    assert stdnum.ro.cui.validate("185 472 90")? == "18547290"
+    assert stdnum.ro.cui.is_valid("185 472 90")
+    assert !stdnum.ro.cui.is_valid("185 472 91")
+    assert stdnum.ro.cui.compact("185 472 90")? == "18547290"
+    assert stdnum.ro.cui.calc_check_digit("1854729")? == "0"
+}
+
+test "reference ro.onrc" {
+    provide { std.sys.Clock.Live } {
+        assert stdnum.ro.onrc.validate("J52/750/2012")? == "J52/750/2012"
+        assert stdnum.ro.onrc.is_valid("J52/750/2012")
+        assert !stdnum.ro.onrc.is_valid("X52/750/2012")
+        assert stdnum.ro.onrc.compact("J52/750/2012")? == "J52/750/2012"
+    }
+}
+
+test "reference rs.pib" {
+    assert stdnum.rs.pib.validate("101134702")? == "101134702"
+    assert stdnum.rs.pib.is_valid("101134702")
+    assert !stdnum.rs.pib.is_valid("101134703")
+    assert stdnum.rs.pib.compact("101134702")? == "101134702"
+}
+
+test "reference ru.inn" {
+    assert stdnum.ru.inn.validate("123456789047")? == "123456789047"
+    assert stdnum.ru.inn.is_valid("123456789047")
+    assert !stdnum.ru.inn.is_valid("123456789037")
+    assert stdnum.ru.inn.compact("123456789047")? == "123456789047"
+    assert stdnum.ru.inn.calc_company_check_digit("123456789047")? == "4"
+    assert stdnum.ru.inn.calc_personal_check_digits("123456789047")? == "47"
+}
+
+test "reference ru.ogrn" {
+    assert stdnum.ru.ogrn.validate("1022200525819")? == "1022200525819"
+    assert stdnum.ru.ogrn.is_valid("1022200525819")
+    assert !stdnum.ru.ogrn.is_valid("1022500001328")
+    assert stdnum.ru.ogrn.compact("1022200525819")? == "1022200525819"
+    assert stdnum.ru.ogrn.calc_check_digit("102220052581")? == "0"
+}

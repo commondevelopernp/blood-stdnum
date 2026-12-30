@@ -1,0 +1,46 @@
+// Adapted from python-stdnum 2.2, fi/alv.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2012-2015 Arthur de Jong
+
+namespace stdnum.fi.alv
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = std.text.upper(stdnum.clean(input, " -", 1024)?)
+    if (number.starts_with("FI")) {
+        number = stdnum.part(number, 2i64, std.i64.MAX)
+    }
+    return number
+}
+
+/// Calculate the checksum.
+pub fn checksum(input: str) -> i64 fails { stdnum.ValidationError } {
+    let weights: Vec<i64> = stdnum.numbers([7i64, 9i64, 10i64, 5i64, 8i64, 4i64, 2i64, 1i64])
+    let acc1: i64 = 0
+    let seq3: Vec<i64> = weights
+    let seq4: str = input.clone()
+    for idx2 in 0..std.num.min(seq3.len(), stdnum.size(seq4).to_u64()) {
+        acc1 += (seq3[idx2] * stdnum.decimal(stdnum.at(seq4, idx2.to_i64())?)?)
+    }
+    return stdnum.modulo(acc1, 11i64)
+}
+
+/// Check if the number is a valid VAT number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.fi.alv.compact(input)?
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if stdnum.size(number) != 8i64 {
+        fail .InvalidLength
+    }
+    if stdnum.fi.alv.checksum(number)? != 0i64 {
+        fail .InvalidChecksum
+    }
+    return number
+}
+
+/// Check if the number is a valid VAT number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

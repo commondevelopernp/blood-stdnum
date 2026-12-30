@@ -1,0 +1,68 @@
+// Adapted from python-stdnum 2.2, isrc.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2021 Nuno André Novo
+// Copyright (C) 2021 Arthur de Jong
+
+namespace stdnum.isrc
+
+/// Convert the ISRC to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return std.text.upper(stdnum.clean(input, " -", 1024)?)
+}
+
+/// Check if the number provided is a valid ISRC.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.isrc.compact(input)?
+    if stdnum.size(number) != 12i64 {
+        fail .InvalidLength
+    }
+    let v_match: Vec<str> = stdnum.captures(r"^([A-Z]{2})([A-Z0-9]{3})([0-9]{2})([0-9]{5})$", number)
+    if !(!v_match.is_empty()) {
+        fail .InvalidFormat
+    }
+    if ((!(stdnum.words(["FR", "SD", "TT", "BP", "GN", "LB", "CO", "BC", "UK", "CK",
+        "HN", "GP", "GI", "LR", "LY", "GL", "KY", "EE", "SV", "TF",
+        "CB", "TR", "TW", "AS", "GS", "LU", "MQ", "QT", "SC", "YE",
+        "PM", "NI", "SZ", "GF", "SA", "CY", "VN", "HR", "NP", "ML",
+        "IM", "AQ", "SS", "AX", "BA", "BV", "AI", "CL", "XK", "KE",
+        "BE", "TN", "CM", "FO", "MH", "US", "ZA", "JM", "ER", "NG",
+        "TZ", "TC", "KS", "ME", "MO", "DO", "GE", "IT", "GQ", "SJ",
+        "IE", "AF", "RS", "SY", "AL", "BD", "DJ", "EC", "MM", "TK",
+        "MK", "BX", "CW", "MV", "CV", "TD", "NF", "UZ", "SB", "MF",
+        "KP", "KN", "MP", "GD", "LI", "FI", "DG", "AU", "BL", "IQ",
+        "UM", "LV", "PL", "TH", "PY", "UA", "JP", "PT", "ST", "WF",
+        "CP", "SX", "CA", "WS", "CC", "GM", "MC", "GH", "PK", "BH",
+        "LT", "SK", "QA", "AW", "CF", "SO", "ZZ", "KM", "CI", "AE",
+        "PA", "KG", "GY", "GX", "ES", "TM", "SI", "QM", "DK", "DM",
+        "FK", "FJ", "LC", "VA", "BK", "GG", "GR", "IR", "BI", "NA",
+        "KW", "RW", "SG", "TL", "TO", "AT", "SR", "AO", "BW", "EG",
+        "BR", "BN", "PF", "BG", "MX", "PG", "BF", "RU", "HU", "IN",
+        "MT", "NC", "NL", "VU", "YU", "FX", "MW", "GB", "MA", "PW",
+        "IS", "FM", "VC", "VE", "VG", "CH", "RO", "AG", "MY", "KH",
+        "SL", "QN", "TV", "LS", "BS", "AZ", "OM", "YT", "DZ", "NE",
+        "TJ", "AR", "BJ", "HT", "BB", "LA", "ZB", "BO", "NR", "AD",
+        "IO", "CX", "JO", "MS", "MG", "TG", "BZ", "IL", "MN", "MZ",
+        "BQ", "SE", "ID", "SM", "AM", "UG", "BM", "KZ", "SN", "UY",
+        "KR", "QZ", "CS", "AN", "CG", "BY", "PS", "LK", "HK", "GU",
+        "MD", "CN", "ET", "ZW", "RE", "GA", "KI", "EH", "CR", "MU",
+        "PH", "PN", "PR", "SH", "ZM", "GT", "CZ", "JE", "VI", "DE",
+        "MR", "CD", "NZ", "GW", "NU", "HM", "BT", "CU", "NO", "PE"])).contains((v_match.get_cloned(1) ?? "")))) {
+        fail .InvalidComponent
+    }
+    return number
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    format_with(input, "-")?
+}
+
+pub fn format_with(input: str, arg_separator: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.isrc.compact(input)?
+    return std.text.join(stdnum.words([stdnum.part(number, 0i64, 2i64), stdnum.part(number, 2i64, 5i64), stdnum.part(number, 5i64, 7i64), stdnum.part(number, 7i64, std.i64.MAX)]), arg_separator)
+}
+
+/// Check if the number provided is a valid ISRC.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

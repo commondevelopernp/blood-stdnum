@@ -1,0 +1,14 @@
+// Adapted from python-stdnum 2.2, de/handelsregisternummer.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2015 Holvi Payment Services Oy
+// Copyright (C) 2018-2025 Arthur de Jong
+
+namespace stdnum.de.handelsregisternummer
+
+pub fn check_offeneregister(number: str) -> Map<str, str> needs { stdnum.online.Gateway } fails { stdnum.ValidationError, stdnum.online.NetworkError } {
+    let parts = _split(number)?
+    let fields: Map<str, str> = Map.new()
+    fields.insert("sql", "select * from ReferenceNumbers join Names on ReferenceNumbers.companyId = Names.companyId where nativeReferenceNumber = :p0 limit 1")
+    fields.insert("p0", std.text.join(parts.slice(0, 3), " "))
+    return stdnum.online.first(.JsonGet, "https://db.offeneregister.de/openregister.json", "rows", move fields)?
+}

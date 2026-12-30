@@ -1,0 +1,52 @@
+// Adapted from python-stdnum 2.2, cfi.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2022 Arthur de Jong
+
+namespace stdnum.cfi
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return std.text.upper(stdnum.clean(input, " -", 1024)?)
+}
+
+pub fn info(input: str) -> Map<str, str> fails { stdnum.ValidationError } {
+    let rows = stdnum.numdb.info("cfi", compact(input)?)
+    if rows.len() != 6 { fail .InvalidComponent }
+    let props: Map<str, str> = Map.new()
+    for i in 0..6u64 {
+        let row = rows[i].clone()
+        if i < 2 {
+            for key in row.properties.keys_view() { props.insert(key.clone(), row.properties.lookup(key) ?? "") }
+        } else {
+            if row.properties.lookup("v") is .Some(v) {
+                props.insert(row.properties.lookup("a") ?? "", move v)
+            } else {
+                if row.text != "X" { fail .InvalidComponent }
+            }
+        }
+    }
+    return props
+}
+
+/// Check if the number provided is valid.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.cfi.compact(input)?
+    let acc1: bool = true
+    let seq3: str = number
+    for idx2 in 0..stdnum.size(seq3).to_u64() {
+        if !(((("ABCDEFGHIJKLMNOPQRSTUVWXYZ").contains(stdnum.at(seq3, idx2.to_i64())?)))) { acc1 = false; break }
+    }
+    if !(acc1) {
+        fail .InvalidFormat
+    }
+    if stdnum.size(number) != 6i64 {
+        fail .InvalidLength
+    }
+    let _ = stdnum.cfi.info(number)?
+    return number
+}
+
+/// Check if the number provided is valid.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

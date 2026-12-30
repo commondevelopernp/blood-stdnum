@@ -1,0 +1,46 @@
+// Adapted from python-stdnum 2.2, cr/cpf.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2019 Leandro Regueiro
+
+namespace stdnum.cr.cpf
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = input.clone()
+    let parts: Vec<str> = (std.text.upper(stdnum.clean(input, " ", 1024)?)).split("-")
+    if parts.len().to_i64() == 3i64 {
+        number = stdnum.concat(stdnum.concat(stdnum.pad((parts.get_cloned(0i64.to_u64()) ?? { fail .InvalidLength }), 2i64, "0"), stdnum.pad((parts.get_cloned(1i64.to_u64()) ?? { fail .InvalidLength }), 4i64, "0")), stdnum.pad((parts.get_cloned(2i64.to_u64()) ?? { fail .InvalidLength }), 4i64, "0"))
+    } else {
+        number = std.text.join(parts, "")
+    }
+    if stdnum.size(number) == 9i64 {
+        number = stdnum.concat("0", number)
+    }
+    return number
+}
+
+/// Check if the number is a valid Costa Rica CPF number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.cr.cpf.compact(input)?
+    if stdnum.size(number) != 10i64 {
+        fail .InvalidLength
+    }
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if stdnum.at(number, 0i64)? != "0" {
+        fail .InvalidComponent
+    }
+    return number
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.cr.cpf.compact(input)?
+    return std.text.join(stdnum.words([stdnum.part(number, 0, 2i64), stdnum.part(number, 2i64, 6i64), stdnum.part(number, 6i64, std.i64.MAX)]), "-")
+}
+
+/// Check if the number is a valid Costa Rica CPF number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

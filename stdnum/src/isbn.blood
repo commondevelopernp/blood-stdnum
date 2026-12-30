@@ -1,0 +1,170 @@
+// Adapted from python-stdnum 2.2, isbn.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2010-2017 Arthur de Jong
+
+namespace stdnum.isbn
+
+/// Convert the ISBN to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    compact_with(input, false)?
+}
+
+pub fn compact_with(input: str, arg_convert: bool) -> str fails { stdnum.ValidationError } {
+    let number: str = std.text.upper(stdnum.clean(input, " -", 1024)?)
+    if stdnum.size(number) == 9i64 {
+        number = stdnum.concat("0", number)
+    }
+    if arg_convert {
+        return stdnum.isbn.to_isbn13(number)?
+    }
+    return number
+}
+
+pub fn _calc_isbn10_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    let acc1: i64 = 0
+    let seq3: str = input.clone()
+    for idx2 in 0..stdnum.size(seq3).to_u64() {
+        acc1 += (((idx2.to_i64() + 0i64) + 1i64) * stdnum.decimal(stdnum.at(seq3, idx2.to_i64())?)?)
+    }
+    let check: i64 = stdnum.modulo(acc1, 11i64)
+    return (if ((check == 10i64)) { "X" } else { std.text.show(check) })
+}
+
+/// Check if the number provided is a valid ISBN (either a legacy 10-digit one or a 13-digit one).
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    validate_with(input, false)?
+}
+
+pub fn validate_with(input: str, arg_convert: bool) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.isbn.compact_with(input, false)?
+    if !(stdnum.isdigits(stdnum.part(number, 0, -1i64))) {
+        fail .InvalidFormat
+    }
+    if stdnum.size(number) == 10i64 {
+        if stdnum.isbn._calc_isbn10_check_digit(stdnum.part(number, 0, -1i64))? != stdnum.at(number, -1i64)? {
+            fail .InvalidChecksum
+        }
+    } else {
+        if stdnum.size(number) == 13i64 {
+            let _ = stdnum.ean.validate(number)?
+            if ((!(stdnum.words(["978", "979"])).contains(stdnum.part(number, 0, 3i64)))) {
+                fail .InvalidComponent
+            }
+        } else {
+            fail .InvalidLength
+        }
+    }
+    if arg_convert {
+        number = stdnum.isbn.to_isbn13(number)?
+    }
+    return number
+}
+
+/// Check the passed number and return 'ISBN13', 'ISBN10' or None (for invalid) for checking the
+/// type of number passed.
+pub fn isbn_type(input: str) -> str fails { stdnum.ValidationError } {
+    let n = validate(input) ?? { return "" }
+    if n.len() == 10 { return "ISBN10" }
+    return "ISBN13"
+}
+
+/// Convert the number to ISBN-13 format.
+pub fn to_isbn13(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = input.trim()
+    let v_min_number: str = stdnum.clean(number, " -", 1024)?
+    if stdnum.size(v_min_number) == 13i64 {
+        return number.clone()
+    }
+    if stdnum.size(v_min_number) == 9i64 {
+        number = stdnum.concat("0", number)
+    }
+    number = stdnum.concat(stdnum.part(number, 0, -1i64), stdnum.ean.calc_check_digit(stdnum.concat("978", stdnum.part(v_min_number, 0, -1i64)))?)
+    if number.contains(" ") {
+        return stdnum.concat("978 ", number)
+    } else {
+        if number.contains("-") {
+            return stdnum.concat("978-", number)
+        } else {
+            return stdnum.concat("978", number)
+        }
+    }
+}
+
+/// Convert the number to ISBN-10 format.
+pub fn to_isbn10(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = input.trim()
+    let v_min_number: str = stdnum.isbn.compact_with(number, false)?
+    if stdnum.size(v_min_number) == 10i64 {
+        return number.clone()
+    } else {
+        if stdnum.isbn.isbn_type(v_min_number)? != "ISBN13" {
+            fail .InvalidFormat
+        } else {
+            if !((number.starts_with("978"))) {
+                fail .InvalidComponent
+            }
+        }
+    }
+    number = stdnum.strip((stdnum.part(number, 3i64, -1i64)).trim(), "-", true, true)
+    let digit: str = stdnum.isbn._calc_isbn10_check_digit(stdnum.part(v_min_number, 3i64, -1i64))?
+    if number.contains(" ") {
+        return std.text.join([
+            number,
+            " ",
+            digit,
+        ], "")
+    } else {
+        if number.contains("-") {
+            return std.text.join([
+                number,
+                "-",
+                digit,
+            ], "")
+        } else {
+            return stdnum.concat(number, digit)
+        }
+    }
+}
+
+/// Split the specified ISBN into an EAN.UCC prefix, a group prefix, a registrant, an item number
+/// and a check digit.
+pub fn split(input: str) -> Vec<str> fails { stdnum.ValidationError } {
+    split_with(input, false)?
+}
+
+pub fn split_with(input: str, arg_convert: bool) -> Vec<str> fails { stdnum.ValidationError } {
+    let n = compact_with(input, arg_convert)?
+    let short = stdnum.size(n) == 10
+    let full = if short { stdnum.concat("978", n) } else { n.clone() }
+    let parts = stdnum.numdb.split("isbn", stdnum.part(full, 0, -1))
+    let item = parts.pop() ?? ""
+    let prefix = if short { "" } else { parts.get_cloned(0) ?? "" }
+    return [prefix, parts.get_cloned(1) ?? "", parts.get_cloned(2) ?? "", item, stdnum.at(full, -1)?]
+}
+
+/// Reformat the number to the standard presentation format with the EAN.UCC prefix (if any), the
+/// group prefix, the registrant, the item number and the check digit separated (if possible) by the
+/// specified separator.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    format_with(input, "-", false)?
+}
+
+pub fn format_with(input: str, arg_separator: str, arg_convert: bool) -> str fails { stdnum.ValidationError } {
+    let acc1: Vec<str> = []
+    let seq3: Vec<str> = stdnum.isbn.split_with(input, arg_convert)?
+    for idx2 in 0..seq3.len() {
+        if !(!(seq3[idx2]).is_empty()) { continue }
+        acc1.push(seq3[idx2].clone())
+    }
+    return std.text.join(acc1, arg_separator)
+}
+
+/// Check if the number provided is a valid ISBN (either a legacy 10-digit one or a 13-digit one).
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}
+
+pub fn is_valid_with(input: str, arg_convert: bool) -> bool {
+    let n = validate_with(input, arg_convert) ?? { return false }
+    !n.is_empty()
+}

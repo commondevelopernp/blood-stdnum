@@ -1,0 +1,21 @@
+// Adapted from python-stdnum 2.2, iso9362.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2017 Arthur de Jong
+
+namespace stdnum.iso9362
+
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.bic.compact(input)?
+}
+
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.bic.validate(input)?
+}
+
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.bic.format(input)?
+}
+
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

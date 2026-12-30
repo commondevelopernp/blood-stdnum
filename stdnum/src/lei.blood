@@ -1,0 +1,36 @@
+// Adapted from python-stdnum 2.2, lei.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2017 Arthur de Jong
+
+namespace stdnum.lei
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return std.text.upper(stdnum.clean(input, " -", 1024)?)
+}
+
+/// Check if the number is valid.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.lei.compact(input)?
+    let acc1: bool = true
+    let seq3: str = number
+    for idx2 in 0..stdnum.size(seq3).to_u64() {
+        if !(((("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ").contains(stdnum.at(seq3, idx2.to_i64())?)))) { acc1 = false; break }
+    }
+    if !(acc1) {
+        fail .InvalidFormat
+    }
+    if stdnum.size(number) != 20i64 {
+        fail .InvalidLength
+    }
+    if !(stdnum.isdigits(stdnum.part(number, -2i64, std.i64.MAX))) {
+        fail .InvalidFormat
+    }
+    let _ = stdnum.iso7064.mod_97_10.validate(number)?
+    return number
+}
+
+/// Check if the number is valid.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

@@ -1,0 +1,74 @@
+// Adapted from python-stdnum 2.2, ir/kodemelli.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2026 Abolfazl Ranjbaran
+
+namespace stdnum.ir.kodemelli
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = (stdnum.clean(input, " -.", 1024)?).trim()
+    number = number.replace("۰", "0")
+    number = number.replace("۱", "1")
+    number = number.replace("۲", "2")
+    number = number.replace("۳", "3")
+    number = number.replace("۴", "4")
+    number = number.replace("۵", "5")
+    number = number.replace("۶", "6")
+    number = number.replace("۷", "7")
+    number = number.replace("۸", "8")
+    number = number.replace("۹", "9")
+    number = number.replace("٠", "0")
+    number = number.replace("١", "1")
+    number = number.replace("٢", "2")
+    number = number.replace("٣", "3")
+    number = number.replace("٤", "4")
+    number = number.replace("٥", "5")
+    number = number.replace("٦", "6")
+    number = number.replace("٧", "7")
+    number = number.replace("٨", "8")
+    number = number.replace("٩", "9")
+    return number
+}
+
+/// Calculate the check digit.
+pub fn calc_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    let acc1: i64 = 0
+    let seq3: str = stdnum.part(input, 0, 9i64)
+    for idx2 in 0..stdnum.size(seq3).to_u64() {
+        acc1 += ((10i64 - (idx2.to_i64() + 0i64)) * stdnum.decimal(stdnum.at(seq3, idx2.to_i64())?)?)
+    }
+    let check: i64 = stdnum.modulo(acc1, 11i64)
+    return std.text.show((if ((check < 2i64)) { check } else { (11i64 - check) }))
+}
+
+/// Check if the number is a valid national identity code.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.ir.kodemelli.compact(input)?
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if stdnum.size(number) != 10i64 {
+        fail .InvalidLength
+    }
+    if stdnum.part(number, 3i64, 9i64) == "000000" {
+        fail .InvalidComponent
+    }
+    if (((stdnum.unique(number)).len().to_i64() == 1i64)) {
+        fail .InvalidFormat
+    }
+    if stdnum.ir.kodemelli.calc_check_digit(stdnum.part(number, 0, -1i64))? != stdnum.at(number, -1i64)? {
+        fail .InvalidChecksum
+    }
+    return number
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.ir.kodemelli.compact(input)?
+    return std.text.join(stdnum.words([stdnum.part(number, 0, 3i64), stdnum.part(number, 3i64, -1i64), stdnum.part(number, -1i64, std.i64.MAX)]), "-")
+}
+
+/// Check if the number is a valid national identity code.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

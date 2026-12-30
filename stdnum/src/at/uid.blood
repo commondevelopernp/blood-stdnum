@@ -1,0 +1,39 @@
+// Adapted from python-stdnum 2.2, at/uid.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2012, 2013 Arthur de Jong
+
+namespace stdnum.at.uid
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = std.text.upper(stdnum.clean(input, " -./", 1024)?)
+    if (number.starts_with("AT")) {
+        number = stdnum.part(number, 2i64, std.i64.MAX)
+    }
+    return number
+}
+
+/// Calculate the check digit.
+pub fn calc_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    return std.text.show(stdnum.modulo((6i64 - stdnum.luhn.checksum(stdnum.part(input, 1i64, std.i64.MAX))?), 10i64))
+}
+
+/// Check if the number is a valid VAT number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.at.uid.compact(input)?
+    if (((stdnum.part(number, 0, 1i64) != "U")) || !(stdnum.isdigits(stdnum.part(number, 1i64, std.i64.MAX)))) {
+        fail .InvalidFormat
+    }
+    if stdnum.size(number) != 9i64 {
+        fail .InvalidLength
+    }
+    if stdnum.at.uid.calc_check_digit(stdnum.part(number, 0, -1i64))? != stdnum.at(number, -1i64)? {
+        fail .InvalidChecksum
+    }
+    return number
+}
+
+/// Check if the number is a valid VAT number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

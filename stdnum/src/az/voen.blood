@@ -1,0 +1,48 @@
+// Adapted from python-stdnum 2.2, az/voen.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2022 Leandro Regueiro
+
+namespace stdnum.az.voen
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.clean(input, " ", 1024)?
+    if stdnum.size(number) == 9i64 {
+        number = stdnum.concat("0", number)
+    }
+    return number
+}
+
+pub fn _calc_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    let weights: Vec<i64> = stdnum.numbers([4i64, 1i64, 8i64, 6i64, 2i64, 7i64, 5i64, 3i64])
+    let acc1: i64 = 0
+    let seq3: Vec<i64> = weights
+    let seq4: str = input.clone()
+    for idx2 in 0..std.num.min(seq3.len(), stdnum.size(seq4).to_u64()) {
+        acc1 += (seq3[idx2] * stdnum.decimal(stdnum.at(seq4, idx2.to_i64())?)?)
+    }
+    return std.text.show(stdnum.modulo(acc1, 11i64))
+}
+
+/// Check if the number is a valid Azerbaijan VÖEN number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.az.voen.compact(input)?
+    if stdnum.size(number) != 10i64 {
+        fail .InvalidLength
+    }
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if ((!(stdnum.words(["1", "2"])).contains(stdnum.at(number, -1i64)?))) {
+        fail .InvalidComponent
+    }
+    if stdnum.part(number, -2i64, -1i64) != stdnum.az.voen._calc_check_digit(number)? {
+        fail .InvalidChecksum
+    }
+    return number
+}
+
+/// Check if the number is a valid Azerbaijan VÖEN number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

@@ -1,0 +1,73 @@
+// Adapted from python-stdnum 2.2, ie/vat.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2012-2016 Arthur de Jong
+
+namespace stdnum.ie.vat
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = std.text.upper(stdnum.clean(input, " -", 1024)?)
+    if (number.starts_with("IE")) {
+        number = stdnum.part(number, 2i64, std.i64.MAX)
+    }
+    return number
+}
+
+/// Calculate the check digit.
+pub fn calc_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.pad(stdnum.ie.vat.compact(input)?, 7i64, "0")
+    let acc1: i64 = 0
+    let seq3: str = stdnum.part(number, 0, 7i64)
+    for idx2 in 0..stdnum.size(seq3).to_u64() {
+        acc1 += ((8i64 - (idx2.to_i64() + 0i64)) * stdnum.decimal(stdnum.at(seq3, idx2.to_i64())?)?)
+    }
+    return stdnum.at("WABCDEFGHIJKLMNOPQRSTUV", stdnum.modulo((acc1 + (9i64 * stdnum.index("WABCDEFGHIJKLMNOPQRSTUV", stdnum.part(number, 7i64, std.i64.MAX))?)), 23i64))?
+}
+
+/// Check if the number provided is a valid VAT number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.ie.vat.compact(input)?
+    if (!(stdnum.isdigits(stdnum.part(number, 0, 1i64))) || !(stdnum.isdigits(stdnum.part(number, 2i64, 7i64)))) {
+        fail .InvalidFormat
+    }
+    let acc1: bool = true
+    let seq3: str = stdnum.part(number, 7i64, std.i64.MAX)
+    for idx2 in 0..stdnum.size(seq3).to_u64() {
+        if !(((("WABCDEFGHIJKLMNOPQRSTUV").contains(stdnum.at(seq3, idx2.to_i64())?)))) { acc1 = false; break }
+    }
+    if !(acc1) {
+        fail .InvalidFormat
+    }
+    if ((!(stdnum.numbers([8i64, 9i64])).contains(stdnum.size(number)))) {
+        fail .InvalidLength
+    }
+    if stdnum.isdigits(stdnum.part(number, 0, 7i64)) {
+        if stdnum.at(number, 7i64)? != stdnum.ie.vat.calc_check_digit(stdnum.concat(stdnum.part(number, 0, 7i64), stdnum.part(number, 8i64, std.i64.MAX)))? {
+            fail .InvalidChecksum
+        }
+    } else {
+        if ("ABCDEFGHIJKLMNOPQRSTUVWXYZ+*").contains(stdnum.at(number, 1i64)?) {
+            if stdnum.at(number, 7i64)? != stdnum.ie.vat.calc_check_digit(stdnum.concat(stdnum.part(number, 2i64, 7i64), stdnum.at(number, 0i64)?))? {
+                fail .InvalidChecksum
+            }
+        } else {
+            fail .InvalidFormat
+        }
+    }
+    return number
+}
+
+/// Convert an "old" style 8-digit VAT number where the second character is a letter to the new
+/// 8-digit format where only the last digit is a character.
+pub fn convert(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.ie.vat.compact(input)?
+    if (((stdnum.size(number) == 8i64)) && !(stdnum.isdigits(stdnum.at(number, 1i64)?))) {
+        number = stdnum.concat(stdnum.concat(stdnum.concat("0", stdnum.part(number, 2i64, 7i64)), stdnum.at(number, 0i64)?), stdnum.part(number, 7i64, std.i64.MAX))
+    }
+    return number
+}
+
+/// Check if the number provided is a valid VAT number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

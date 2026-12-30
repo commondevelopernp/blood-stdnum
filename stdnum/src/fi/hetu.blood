@@ -1,0 +1,73 @@
+// Adapted from python-stdnum 2.2, fi/hetu.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2011 Jussi Judin
+// Copyright (C) 2012, 2013 Arthur de Jong
+// Copyright (C) 2020 Aleksi Hoffman
+
+namespace stdnum.fi.hetu
+
+/// Convert the HETU to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return std.text.upper(stdnum.clean(input, "", 1024)?)
+}
+
+pub fn _calc_checksum(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.at("0123456789ABCDEFHJKLMNPRSTUVWXY", stdnum.remainder(input, 31i64)?)?
+}
+
+/// Check if the number is a valid HETU.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    validate_with(input, false)?
+}
+
+pub fn validate_with(input: str, arg_allow_temporary: bool) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.fi.hetu.compact(input)?
+    let v_match: Vec<str> = stdnum.captures(r"^([0123][0-9])([01][0-9])([0-9][0-9])([-+ABCDEFYXWVU])([0-9][0-9][0-9])([0-9ABCDEFHJKLMNPRSTUVWXY])$", number)
+    if !(!v_match.is_empty()) {
+        fail .InvalidFormat
+    }
+    let day: i64 = stdnum.decimal((v_match.get_cloned(1) ?? ""))?
+    let month: i64 = stdnum.decimal((v_match.get_cloned(2) ?? ""))?
+    let year: i64 = stdnum.decimal((v_match.get_cloned(3) ?? ""))?
+    let century: i64 = (match (v_match.get_cloned(4) ?? "") { "+" => 1800i64,
+            "-" => 1900i64,
+            "Y" => 1900i64,
+            "X" => 1900i64,
+            "W" => 1900i64,
+            "V" => 1900i64,
+            "U" => 1900i64,
+            "A" => 2000i64,
+            "B" => 2000i64,
+            "C" => 2000i64,
+            "D" => 2000i64,
+            "E" => 2000i64,
+            "F" => 2000i64,
+            _ => { fail .InvalidComponent } })
+    let v_individual: i64 = stdnum.decimal((v_match.get_cloned(5) ?? ""))?
+    let _ = stdnum.calendar((century + year), month, day)?
+    if v_individual < 2i64 {
+        fail .InvalidComponent
+    }
+    if (((900i64 <= v_individual) && (v_individual <= 999i64)) && !(arg_allow_temporary)) {
+        fail .InvalidComponent
+    }
+    let v_checkable_number: str = stdnum.concat(stdnum.pad(std.text.show(day), 2, "0"), stdnum.concat(stdnum.pad(std.text.show(month), 2, "0"), stdnum.concat(stdnum.pad(std.text.show(year), 2, "0"), stdnum.pad(std.text.show(v_individual), 3, "0"))))
+    if (v_match.get_cloned(6) ?? "") != stdnum.fi.hetu._calc_checksum(v_checkable_number)? {
+        fail .InvalidChecksum
+    }
+    return number
+}
+
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.fi.hetu.compact(input)?
+}
+
+/// Check if the number is a valid HETU.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}
+
+pub fn is_valid_with(input: str, arg_allow_temporary: bool) -> bool {
+    let n = validate_with(input, arg_allow_temporary) ?? { return false }
+    !n.is_empty()
+}

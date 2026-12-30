@@ -1,0 +1,60 @@
+// Adapted from python-stdnum 2.2, br/cpf.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2011-2016 Arthur de Jong
+
+namespace stdnum.br.cpf
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.clean(input, " -.", 1024)?
+}
+
+pub fn _calc_check_digits(input: str) -> str fails { stdnum.ValidationError } {
+    let acc1: i64 = 0
+    for idx2 in 0..std.num.max(0i64, (9i64 - 0i64 + 1i64 - 1) / 1i64).to_u64() {
+        acc1 += ((10i64 - (0i64 + idx2.to_i64() * 1i64)) * stdnum.decimal(stdnum.at(input, (0i64 + idx2.to_i64() * 1i64))?)?)
+    }
+    let v_d1: i64 = acc1
+    v_d1 = stdnum.modulo(stdnum.modulo((11i64 - v_d1), 11i64), 10i64)
+    let acc3: i64 = 0
+    for idx4 in 0..std.num.max(0i64, (9i64 - 0i64 + 1i64 - 1) / 1i64).to_u64() {
+        acc3 += ((11i64 - (0i64 + idx4.to_i64() * 1i64)) * stdnum.decimal(stdnum.at(input, (0i64 + idx4.to_i64() * 1i64))?)?)
+    }
+    let v_d2: i64 = (acc3 + (2i64 * v_d1))
+    v_d2 = stdnum.modulo(stdnum.modulo((11i64 - v_d2), 11i64), 10i64)
+    return stdnum.concat(std.text.show(v_d1), std.text.show(v_d2))
+}
+
+/// Check if the number is a valid CPF.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.br.cpf.compact(input)?
+    if (!(stdnum.isdigits(number)) || ((stdnum.size(stdnum.strip(number, "0", true, false)) <= 0i64))) {
+        fail .InvalidFormat
+    }
+    if stdnum.size(number) != 11i64 {
+        fail .InvalidLength
+    }
+    if stdnum.br.cpf._calc_check_digits(number)? != stdnum.part(number, -2i64, std.i64.MAX) {
+        fail .InvalidChecksum
+    }
+    return number
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.br.cpf.compact(input)?
+    return std.text.join([
+        stdnum.part(number, 0, 3i64),
+        ".",
+        stdnum.part(number, 3i64, 6i64),
+        ".",
+        stdnum.part(number, 6i64, -2i64),
+        "-",
+        stdnum.part(number, -2i64, std.i64.MAX),
+    ], "")
+}
+
+/// Check if the number is a valid CPF.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

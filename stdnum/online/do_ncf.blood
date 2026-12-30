@@ -1,0 +1,48 @@
+// Adapted from python-stdnum 2.2, do/ncf.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2017-2025 Arthur de Jong
+
+namespace stdnum.r#do.ncf
+
+pub fn check_dgii(rnc: str, ncf: str, buyer_rnc: str, security_code: str) -> Map<str, str> needs { stdnum.online.Gateway } fails { stdnum.ValidationError, stdnum.online.NetworkError } {
+    let fields: Map<str, str> = Map.new()
+    let n = compact(ncf)?
+    fields.insert("ctl00$$cphMain$$btnConsultar", "Buscar")
+    fields.insert("ctl00$$cphMain$$txtNCF", n.clone())
+    fields.insert("ctl00$$cphMain$$txtRNC", stdnum.r#do.rnc.compact(rnc)?)
+    if n.starts_with("E") {
+        fields.insert("ctl00$$cphMain$$txtRncComprador", stdnum.r#do.rnc.compact(buyer_rnc)?)
+        fields.insert("ctl00$$cphMain$$txtCodigoSeg", security_code.clone())
+    }
+    let row = stdnum.online.first(.Form, "https://dgii.gov.do/app/WebApps/ConsultasWeb2/ConsultasWeb/consultas/ncf.aspx", "ncf", move fields)?
+    let result: Map<str, str> = Map.new()
+    for key in row.keys_view() {
+        let name = match key {
+            "NOMBRE" => "name",
+            "COMPROBANTE" => "proof",
+            "ES_VALIDO" => "is_valid",
+            "MENSAJE_VALIDACION" => "validation_message",
+            "RNC" => "rnc",
+            "NCF" => "ncf",
+            "RNC / Cédula" => "rnc",
+            "RNC/Cédula" => "rnc",
+            "Nombre / Razón Social" => "name",
+            "Nombre/Razón Social" => "name",
+            "Estado" => "status",
+            "Tipo de comprobante" => "type",
+            "Válido hasta" => "valid_until",
+            "Código de Seguridad" => "security_code",
+            "Rnc Emisor" => "issuing_rnc",
+            "Rnc Comprador" => "buyer_rnc",
+            "Monto Total" => "total",
+            "Total de ITBIS" => "total_itbis",
+            "Fecha Emisi&oacuten" => "issuing_date",
+            "Fecha Emisión" => "issuing_date",
+            "Fecha de Firma" => "signature_date",
+            "e-NCF" => "ncf",
+            _ => key.clone()
+        }
+        result.insert(name.clone(), row.lookup(key) ?? "")
+    }
+    return result
+}

@@ -1,0 +1,66 @@
+// Adapted from python-stdnum 2.2, fr/tva.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2012-2017 Arthur de Jong
+
+namespace stdnum.fr.tva
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = std.text.upper(stdnum.clean(input, " -.", 1024)?)
+    if (number.starts_with("FR")) {
+        number = stdnum.part(number, 2i64, std.i64.MAX)
+    }
+    return number
+}
+
+/// Check if the number is a valid VAT number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let check: i64 = 0
+    let number: str = stdnum.fr.tva.compact(input)?
+    let acc1: bool = true
+    let seq3: str = stdnum.part(number, 0, 2i64)
+    for idx2 in 0..stdnum.size(seq3).to_u64() {
+        if !(((("0123456789ABCDEFGHJKLMNPQRSTUVWXYZ").contains(stdnum.at(seq3, idx2.to_i64())?)))) { acc1 = false; break }
+    }
+    if !(acc1) {
+        fail .InvalidFormat
+    }
+    if !(stdnum.isdigits(stdnum.part(number, 2i64, std.i64.MAX))) {
+        fail .InvalidFormat
+    }
+    if stdnum.size(number) != 11i64 {
+        fail .InvalidLength
+    }
+    if stdnum.part(number, 2i64, 5i64) != "000" {
+        let _ = stdnum.fr.siren.validate(stdnum.part(number, 2i64, std.i64.MAX))?
+    }
+    if stdnum.isdigits(number) {
+        if stdnum.decimal(stdnum.part(number, 0, 2i64))? != stdnum.remainder(stdnum.concat(stdnum.part(number, 2i64, std.i64.MAX), "12"), 97i64)? {
+            fail .InvalidChecksum
+        }
+    } else {
+        if stdnum.isdigits(stdnum.at(number, 0i64)?) {
+            check = (((stdnum.index("0123456789ABCDEFGHJKLMNPQRSTUVWXYZ", stdnum.at(number, 0i64)?)? * 24i64) + stdnum.index("0123456789ABCDEFGHJKLMNPQRSTUVWXYZ", stdnum.at(number, 1i64)?)?) - 10i64)
+        } else {
+            check = (((stdnum.index("0123456789ABCDEFGHJKLMNPQRSTUVWXYZ", stdnum.at(number, 0i64)?)? * 34i64) + stdnum.index("0123456789ABCDEFGHJKLMNPQRSTUVWXYZ", stdnum.at(number, 1i64)?)?) - 100i64)
+        }
+        if stdnum.modulo(((stdnum.decimal(stdnum.part(number, 2i64, std.i64.MAX))? + 1i64) + (check / 11i64)), 11i64) != stdnum.modulo(check, 11i64) {
+            fail .InvalidChecksum
+        }
+    }
+    return number
+}
+
+/// Convert the VAT number to a SIREN number.
+pub fn to_siren(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.fr.tva.compact(input)?
+    if stdnum.part(number, 2i64, 5i64) == "000" {
+        fail .InvalidComponent
+    }
+    return stdnum.part(number, 2i64, std.i64.MAX)
+}
+
+/// Check if the number is a valid VAT number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

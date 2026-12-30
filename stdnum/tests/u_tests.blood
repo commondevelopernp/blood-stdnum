@@ -1,0 +1,94 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Examples and reference outputs from python-stdnum 2.2. See NOTICE.md.
+namespace stdnum.tests
+
+test "reference ua.edrpou" {
+    assert stdnum.ua.edrpou.validate("32855961")? == "32855961"
+    assert stdnum.ua.edrpou.is_valid("32855961")
+    assert !stdnum.ua.edrpou.is_valid("32855968")
+    assert stdnum.ua.edrpou.compact("32855961")? == "32855961"
+    assert stdnum.ua.edrpou.calc_check_digit("3285596")? == "1"
+    assert stdnum.ua.edrpou.format("32855961")? == "32855961"
+}
+
+test "reference ua.rntrc" {
+    assert stdnum.ua.rntrc.validate("1759013776")? == "1759013776"
+    assert stdnum.ua.rntrc.is_valid("1759013776")
+    assert !stdnum.ua.rntrc.is_valid("1759013770")
+    assert stdnum.ua.rntrc.compact("1759013776")? == "1759013776"
+    assert stdnum.ua.rntrc.calc_check_digit("175901377")? == "6"
+    assert stdnum.ua.rntrc.format("1759013776")? == "1759013776"
+}
+
+test "reference upi" {
+    assert stdnum.upi.validate("QZK12RNSP6P6")? == "QZK12RNSP6P6"
+    assert stdnum.upi.is_valid("QZK12RNSP6P6")
+    assert !stdnum.upi.is_valid("QZK12RNSP6P7")
+    assert stdnum.upi.compact("QZK12RNSP6P6")? == "QZK12RNSP6P6"
+    assert stdnum.upi.calc_check_digit("QZK12RNSP6P")? == "6"
+}
+
+test "reference us.atin" {
+    assert stdnum.us.atin.validate("123-45-6789")? == "123456789"
+    assert stdnum.us.atin.is_valid("123-45-6789")
+    assert !stdnum.us.atin.is_valid("1234-56789")
+    assert stdnum.us.atin.compact("123-45-6789")? == "123456789"
+    assert stdnum.us.atin.format("123-45-6789")? == "123-45-6789"
+}
+
+test "reference us.ein" {
+    assert stdnum.us.ein.validate("91-1144442")? == "911144442"
+    assert stdnum.us.ein.is_valid("91-1144442")
+    assert !stdnum.us.ein.is_valid("911-14-4442")
+    assert stdnum.us.ein.compact("91-1144442")? == "911144442"
+    assert stdnum.us.ein.get_campus("91-1144442")? == "Philadelphia"
+    assert stdnum.us.ein.format("91-1144442")? == "91-1144442"
+}
+
+test "reference us.itin" {
+    assert stdnum.us.itin.validate("912-90-3456")? == "912903456"
+    assert stdnum.us.itin.is_valid("912-90-3456")
+    assert !stdnum.us.itin.is_valid("9129-03456")
+    assert stdnum.us.itin.compact("912-90-3456")? == "912903456"
+    assert stdnum.us.itin.format("912-90-3456")? == "912-90-3456"
+}
+
+test "reference us.ptin" {
+    assert stdnum.us.ptin.validate("P-00634642")? == "P00634642"
+    assert stdnum.us.ptin.is_valid("P-00634642")
+    assert !stdnum.us.ptin.is_valid("00634642")
+    assert stdnum.us.ptin.compact("P-00634642")? == "P00634642"
+}
+
+test "reference us.rtn" {
+    assert stdnum.us.rtn.validate("111000025")? == "111000025"
+    assert stdnum.us.rtn.is_valid("111000025")
+    assert !stdnum.us.rtn.is_valid("11100002")
+    assert stdnum.us.rtn.compact("111000025")? == "111000025"
+    assert stdnum.us.rtn.calc_check_digit("11100002")? == "5"
+}
+
+test "reference us.ssn" {
+    assert stdnum.us.ssn.validate("536-90-4399")? == "536904399"
+    assert stdnum.us.ssn.is_valid("536-90-4399")
+    assert !stdnum.us.ssn.is_valid("1112-23333")
+    assert stdnum.us.ssn.compact("536-90-4399")? == "536904399"
+    assert stdnum.us.ssn.format("536-90-4399")? == "536-90-4399"
+}
+
+test "reference us.tin" {
+    assert stdnum.us.tin.validate("123-45-6789")? == "123456789"
+    assert stdnum.us.tin.is_valid("123-45-6789")
+    assert !stdnum.us.tin.is_valid("07-3456789")
+    assert stdnum.us.tin.compact("123-45-6789")? == "123456789"
+    assert stdnum.us.tin.format("123-45-6789")? == "123-45-6789"
+}
+
+test "reference uy.rut" {
+    assert stdnum.uy.rut.validate("21-100342-001-7")? == "211003420017"
+    assert stdnum.uy.rut.is_valid("21-100342-001-7")
+    assert !stdnum.uy.rut.is_valid("210303670014")
+    assert stdnum.uy.rut.compact("21-100342-001-7")? == "211003420017"
+    assert stdnum.uy.rut.calc_check_digit("21100342001")? == "7"
+    assert stdnum.uy.rut.format("21-100342-001-7")? == "21-100342-001-7"
+}

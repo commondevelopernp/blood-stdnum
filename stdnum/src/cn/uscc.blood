@@ -1,0 +1,57 @@
+// Adapted from python-stdnum 2.2, cn/uscc.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2020 Leandro Regueiro
+
+namespace stdnum.cn.uscc
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return std.text.upper(stdnum.clean(input, " -", 1024)?)
+}
+
+/// Calculate the check digit for the number.
+pub fn calc_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    let weights: Vec<i64> = stdnum.numbers([1i64, 3i64, 9i64, 27i64, 19i64, 26i64, 16i64, 17i64, 20i64, 29i64, 25i64, 13i64, 8i64, 24i64, 10i64, 30i64, 28i64])
+    let number: str = stdnum.cn.uscc.compact(input)?
+    let acc1: i64 = 0
+    let seq3: str = number
+    let seq4: Vec<i64> = weights
+    for idx2 in 0..std.num.min(stdnum.size(seq3).to_u64(), seq4.len()) {
+        acc1 += (stdnum.index("0123456789ABCDEFGHJKLMNPQRTUWXY", stdnum.at(seq3, idx2.to_i64())?)? * seq4[idx2])
+    }
+    let total: i64 = acc1
+    return stdnum.at("0123456789ABCDEFGHJKLMNPQRTUWXY", stdnum.modulo((31i64 - total), 31i64))?
+}
+
+/// Check if the number is a valid USCC.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.cn.uscc.compact(input)?
+    if stdnum.size(number) != 18i64 {
+        fail .InvalidLength
+    }
+    if !(stdnum.isdigits(stdnum.part(number, 0, 8i64))) {
+        fail .InvalidFormat
+    }
+    let acc1: bool = false
+    let seq3: str = stdnum.part(number, 8i64, std.i64.MAX)
+    for idx2 in 0..stdnum.size(seq3).to_u64() {
+        if (((!("0123456789ABCDEFGHJKLMNPQRTUWXY").contains(stdnum.at(seq3, idx2.to_i64())?)))) { acc1 = true; break }
+    }
+    if acc1 {
+        fail .InvalidFormat
+    }
+    if stdnum.at(number, -1i64)? != stdnum.cn.uscc.calc_check_digit(number)? {
+        fail .InvalidChecksum
+    }
+    return number
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.cn.uscc.compact(input)?
+}
+
+/// Check if the number is a valid USCC.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

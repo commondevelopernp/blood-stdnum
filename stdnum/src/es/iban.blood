@@ -1,0 +1,38 @@
+// Adapted from python-stdnum 2.2, es/iban.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2016 Arthur de Jong
+
+namespace stdnum.es.iban
+
+/// Return the CCC (Código Cuenta Corriente) part of the number.
+pub fn to_ccc(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.iban.compact(input)?
+    if !((number.starts_with("ES"))) {
+        fail .InvalidComponent
+    }
+    return stdnum.part(number, 4i64, std.i64.MAX)
+}
+
+/// Check if the number provided is a valid Spanish IBAN.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.iban.validate_with(input, false)?
+    let _ = stdnum.es.ccc.validate(stdnum.es.iban.to_ccc(number)?)?
+    return number
+}
+
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.iban.compact(input)?
+}
+
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    format_with(input, " ")?
+}
+
+pub fn format_with(input: str, arg_separator: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.iban.format_with(input, arg_separator)?
+}
+
+/// Check if the number provided is a valid Spanish IBAN.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

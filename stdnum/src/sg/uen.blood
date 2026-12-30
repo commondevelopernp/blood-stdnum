@@ -1,0 +1,129 @@
+// Adapted from python-stdnum 2.2, sg/uen.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2020 Leandro Regueiro
+// Copyright (C) 2020 Arthur de Jong
+
+namespace stdnum.sg.uen
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return std.text.upper(stdnum.clean(input, "", 1024)?)
+}
+
+/// Calculate the check digit for the Business (ROB) number.
+pub fn calc_business_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.sg.uen.compact(input)?
+    let weights: Vec<i64> = stdnum.numbers([10i64, 4i64, 9i64, 3i64, 8i64, 2i64, 7i64, 1i64])
+    let acc1: i64 = 0
+    let seq3: str = number
+    let seq4: Vec<i64> = weights
+    for idx2 in 0..std.num.min(stdnum.size(seq3).to_u64(), seq4.len()) {
+        acc1 += (stdnum.decimal(stdnum.at(seq3, idx2.to_i64())?)? * seq4[idx2])
+    }
+    return stdnum.at("XMKECAWLJDB", stdnum.modulo(acc1, 11i64))?
+}
+
+pub fn _validate_business(input: str) -> str fails { stdnum.ValidationError } {
+    if !(stdnum.isdigits(stdnum.part(input, 0, -1i64))) {
+        fail .InvalidFormat
+    }
+    if !(stdnum.isalpha(stdnum.at(input, -1i64)?)) {
+        fail .InvalidFormat
+    }
+    if stdnum.at(input, -1i64)? != stdnum.sg.uen.calc_business_check_digit(input)? {
+        fail .InvalidChecksum
+    }
+    return input.clone()
+}
+
+/// Calculate the check digit for the Local Company (ROC) number.
+pub fn calc_local_company_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.sg.uen.compact(input)?
+    let weights: Vec<i64> = stdnum.numbers([10i64, 8i64, 6i64, 4i64, 9i64, 7i64, 5i64, 3i64, 1i64])
+    let acc1: i64 = 0
+    let seq3: str = number
+    let seq4: Vec<i64> = weights
+    for idx2 in 0..std.num.min(stdnum.size(seq3).to_u64(), seq4.len()) {
+        acc1 += (stdnum.decimal(stdnum.at(seq3, idx2.to_i64())?)? * seq4[idx2])
+    }
+    return stdnum.at("ZKCMDNERGWH", stdnum.modulo(acc1, 11i64))?
+}
+
+pub fn _validate_local_company(input: str) -> str needs { std.sys.Clock } fails { stdnum.ValidationError } {
+    if !(stdnum.isdigits(stdnum.part(input, 0, -1i64))) {
+        fail .InvalidFormat
+    }
+    let v_current_year: str = std.text.show(stdnum.year()?)
+    if stdnum.part(input, 0, 4i64) > v_current_year {
+        fail .InvalidComponent
+    }
+    if stdnum.at(input, -1i64)? != stdnum.sg.uen.calc_local_company_check_digit(input)? {
+        fail .InvalidChecksum
+    }
+    return input.clone()
+}
+
+/// Calculate the check digit for the other entities number.
+pub fn calc_other_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.sg.uen.compact(input)?
+    let alphabet: str = "ABCDEFGHJKLMNPQRSTUVWX0123456789"
+    let weights: Vec<i64> = stdnum.numbers([4i64, 3i64, 5i64, 3i64, 10i64, 2i64, 2i64, 5i64, 7i64])
+    let acc1: i64 = 0
+    let seq3: str = number
+    let seq4: Vec<i64> = weights
+    for idx2 in 0..std.num.min(stdnum.size(seq3).to_u64(), seq4.len()) {
+        acc1 += (stdnum.index(alphabet, stdnum.at(seq3, idx2.to_i64())?)? * seq4[idx2])
+    }
+    return stdnum.at(alphabet, stdnum.modulo((acc1 - 5i64), 11i64))?
+}
+
+pub fn _validate_other(input: str) -> str needs { std.sys.Clock } fails { stdnum.ValidationError } {
+    if ((!(stdnum.words(["R", "S", "T"])).contains(stdnum.at(input, 0i64)?))) {
+        fail .InvalidComponent
+    }
+    if !(stdnum.isdigits(stdnum.part(input, 1i64, 3i64))) {
+        fail .InvalidFormat
+    }
+    let v_current_year: str = std.text.show(stdnum.year()?)
+    if (((stdnum.at(input, 0i64)? == "T")) && ((stdnum.part(input, 1i64, 3i64) > stdnum.part(v_current_year, 2i64, std.i64.MAX)))) {
+        fail .InvalidComponent
+    }
+    if ((!(stdnum.words(["CC", "CD", "CH", "CL", "CM", "CP", "CS", "CX", "DP", "FB",
+        "FC", "FM", "FN", "GA", "GB", "GS", "HS", "LL", "LP", "MB",
+        "MC", "MD", "MH", "MM", "MQ", "NB", "NR", "PA", "PB", "PF",
+        "RF", "RP", "SM", "SS", "TC", "TU", "VH", "XL"])).contains(stdnum.part(input, 3i64, 5i64)))) {
+        fail .InvalidComponent
+    }
+    if !(stdnum.isdigits(stdnum.part(input, 5i64, -1i64))) {
+        fail .InvalidFormat
+    }
+    if stdnum.at(input, -1i64)? != stdnum.sg.uen.calc_other_check_digit(input)? {
+        fail .InvalidChecksum
+    }
+    return input.clone()
+}
+
+/// Check if the number is a valid Singapore UEN number.
+pub fn validate(input: str) -> str needs { std.sys.Clock } fails { stdnum.ValidationError } {
+    let number: str = stdnum.sg.uen.compact(input)?
+    if ((!(stdnum.numbers([9i64, 10i64])).contains(stdnum.size(number)))) {
+        fail .InvalidLength
+    }
+    if stdnum.size(number) == 9i64 {
+        return stdnum.sg.uen._validate_business(number)?
+    }
+    if stdnum.isdigits(stdnum.at(number, 0i64)?) {
+        return stdnum.sg.uen._validate_local_company(number)?
+    }
+    return stdnum.sg.uen._validate_other(number)?
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.sg.uen.compact(input)?
+}
+
+/// Check if the number is a valid Singapore UEN number.
+pub fn is_valid(number: str) -> bool needs { std.sys.Clock } {
+    (try validate(number)).is_ok()
+}

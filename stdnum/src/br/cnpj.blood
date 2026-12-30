@@ -1,0 +1,75 @@
+// Adapted from python-stdnum 2.2, br/cnpj.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2015-2026 Arthur de Jong
+
+namespace stdnum.br.cnpj
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return std.text.upper(stdnum.clean(input, " -./", 1024)?)
+}
+
+/// Calculate the check digits for the number.
+pub fn calc_check_digits(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.br.cnpj.compact(input)?
+    let acc1: Vec<i64> = []
+    let seq3: str = stdnum.part(number, 0, 12i64)
+    for idx2 in 0..stdnum.size(seq3).to_u64() {
+        acc1.push((stdnum.code(stdnum.at(seq3, idx2.to_i64())?)? - 48i64))
+    }
+    let values: Vec<i64> = acc1
+    let weights: Vec<i64> = stdnum.numbers([5i64, 4i64, 3i64, 2i64, 9i64, 8i64, 7i64, 6i64, 5i64, 4i64, 3i64, 2i64])
+    let acc4: i64 = 0
+    let seq6: Vec<i64> = weights
+    let seq7: Vec<i64> = values
+    for idx5 in 0..std.num.min(seq6.len(), seq7.len()) {
+        acc4 += (seq6[idx5] * seq7[idx5])
+    }
+    let v_d1: i64 = stdnum.modulo(stdnum.modulo((11i64 - acc4), 11i64), 10i64)
+    values.push(v_d1)
+    weights = stdnum.numbers([6i64, 5i64, 4i64, 3i64, 2i64, 9i64, 8i64, 7i64, 6i64, 5i64, 4i64, 3i64, 2i64])
+    let acc8: i64 = 0
+    let seq10: Vec<i64> = weights
+    let seq11: Vec<i64> = values
+    for idx9 in 0..std.num.min(seq10.len(), seq11.len()) {
+        acc8 += (seq10[idx9] * seq11[idx9])
+    }
+    let v_d2: i64 = stdnum.modulo(stdnum.modulo((11i64 - acc8), 11i64), 10i64)
+    return stdnum.concat(std.text.show(v_d1), std.text.show(v_d2))
+}
+
+/// Check if the number is a valid CNPJ.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.br.cnpj.compact(input)?
+    if (!(!(stdnum.captures(r"^[0-9A-Z]+$", number)).is_empty()) || (number.starts_with("000000000000"))) {
+        fail .InvalidFormat
+    }
+    if stdnum.size(number) != 14i64 {
+        fail .InvalidLength
+    }
+    if stdnum.br.cnpj.calc_check_digits(number)? != stdnum.part(number, -2i64, std.i64.MAX) {
+        fail .InvalidChecksum
+    }
+    return number
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.br.cnpj.compact(input)?
+    return std.text.join([
+        stdnum.part(number, 0i64, 2i64),
+        ".",
+        stdnum.part(number, 2i64, 5i64),
+        ".",
+        stdnum.part(number, 5i64, 8i64),
+        "/",
+        stdnum.part(number, 8i64, 12i64),
+        "-",
+        stdnum.part(number, 12i64, std.i64.MAX),
+    ], "")
+}
+
+/// Check if the number is a valid CNPJ.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

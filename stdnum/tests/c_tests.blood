@@ -1,0 +1,197 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Examples and reference outputs from python-stdnum 2.2. See NOTICE.md.
+namespace stdnum.tests
+
+test "reference ca.bc_phn" {
+    assert stdnum.ca.bc_phn.validate("9698 658 215")? == "9698658215"
+    assert stdnum.ca.bc_phn.is_valid("9698 658 215")
+    assert !stdnum.ca.bc_phn.is_valid("9698648215")
+    assert stdnum.ca.bc_phn.compact("9698 658 215")? == "9698658215"
+    assert stdnum.ca.bc_phn.calc_check_digit("969865821")? == "9"
+    assert stdnum.ca.bc_phn.format("9698 658 215")? == "9698 658 215"
+}
+
+test "reference ca.bn" {
+    assert stdnum.ca.bn.validate("12302 6635")? == "123026635"
+    assert stdnum.ca.bn.is_valid("12302 6635")
+    assert !stdnum.ca.bn.is_valid("123456783")
+    assert stdnum.ca.bn.compact("12302 6635")? == "123026635"
+}
+
+test "reference ca.sin" {
+    assert stdnum.ca.sin.validate("123-456-782")? == "123456782"
+    assert stdnum.ca.sin.is_valid("123-456-782")
+    assert !stdnum.ca.sin.is_valid("999-999-999")
+    assert stdnum.ca.sin.compact("123-456-782")? == "123456782"
+    assert stdnum.ca.sin.format("123-456-782")? == "123-456-782"
+}
+
+test "reference casrn" {
+    assert stdnum.casrn.validate("87-86-5")? == "87-86-5"
+    assert stdnum.casrn.is_valid("87-86-5")
+    assert !stdnum.casrn.is_valid("87-86-6")
+    assert stdnum.casrn.compact("87-86-5")? == "87-86-5"
+    assert stdnum.casrn.calc_check_digit("87-86-")? == "5"
+}
+
+test "reference cfi" {
+    assert stdnum.cfi.validate("ELNUFR")? == "ELNUFR"
+    assert stdnum.cfi.is_valid("ELNUFR")
+    assert !stdnum.cfi.is_valid("ELNUFQ")
+    assert stdnum.cfi.compact("ELNUFR")? == "ELNUFR"
+}
+
+test "reference ch.esr" {
+    assert stdnum.ch.esr.validate("21 00000 00003 13947 14300 09017")? == "210000000003139471430009017"
+    assert stdnum.ch.esr.is_valid("21 00000 00003 13947 14300 09017")
+    assert !stdnum.ch.esr.is_valid("210000000003139471430009016")
+    assert stdnum.ch.esr.compact("21 00000 00003 13947 14300 09017")? == "210000000003139471430009017"
+    assert stdnum.ch.esr.calc_check_digit("21000000000313947143000901")? == "7"
+    assert stdnum.ch.esr.format("21 00000 00003 13947 14300 09017")? == "21 00000 00003 13947 14300 09017"
+}
+
+test "reference ch.ssn" {
+    assert stdnum.ch.ssn.validate("7569217076985")? == "7569217076985"
+    assert stdnum.ch.ssn.is_valid("7569217076985")
+    assert !stdnum.ch.ssn.is_valid("756.9217.0769.84")
+    assert stdnum.ch.ssn.compact("7569217076985")? == "7569217076985"
+    assert stdnum.ch.ssn.format("7569217076985")? == "756.9217.0769.85"
+}
+
+test "reference ch.uid" {
+    assert stdnum.ch.uid.validate("CHE-100.155.212")? == "CHE100155212"
+    assert stdnum.ch.uid.is_valid("CHE-100.155.212")
+    assert !stdnum.ch.uid.is_valid("CHE-100.155.213")
+    assert stdnum.ch.uid.compact("CHE-100.155.212")? == "CHE100155212"
+    assert stdnum.ch.uid.format("CHE-100.155.212")? == "CHE-100.155.212"
+}
+
+test "reference ch.vat" {
+    assert stdnum.ch.vat.validate("CHE-107.787.577 IVA")? == "CHE107787577IVA"
+    assert stdnum.ch.vat.is_valid("CHE-107.787.577 IVA")
+    assert !stdnum.ch.vat.is_valid("CHE-107.787.578 IVA")
+    assert stdnum.ch.vat.compact("CHE-107.787.577 IVA")? == "CHE107787577IVA"
+    assert stdnum.ch.vat.format("CHE-107.787.577 IVA")? == "CHE-107.787.577 IVA"
+}
+
+test "reference cl.rut" {
+    assert stdnum.cl.rut.validate("76086428-5")? == "760864285"
+    assert stdnum.cl.rut.is_valid("76086428-5")
+    assert !stdnum.cl.rut.is_valid("12531909-3")
+    assert stdnum.cl.rut.compact("76086428-5")? == "760864285"
+    assert stdnum.cl.rut.calc_check_digit("76086428")? == "5"
+    assert stdnum.cl.rut.format("76086428-5")? == "76.086.428-5"
+}
+
+test "reference cn.ric" {
+    assert stdnum.cn.ric.validate("360426199101010071")? == "360426199101010071"
+    assert stdnum.cn.ric.is_valid("360426199101010071")
+    assert !stdnum.cn.ric.is_valid("990426199112010074")
+    assert stdnum.cn.ric.compact("360426199101010071")? == "360426199101010071"
+    assert stdnum.cn.ric.get_birth_date("360426199101010071")? == "1991-01-01"
+    assert stdnum.cn.ric.calc_check_digit("36042619910101007")? == "8"
+    assert stdnum.cn.ric.format("360426199101010071")? == "360426199101010071"
+}
+
+test "reference cn.uscc" {
+    assert stdnum.cn.uscc.validate("91110000600037341L")? == "91110000600037341L"
+    assert stdnum.cn.uscc.is_valid("91110000600037341L")
+    assert !stdnum.cn.uscc.is_valid("A1110000600037341L")
+    assert stdnum.cn.uscc.compact("91110000600037341L")? == "91110000600037341L"
+    assert stdnum.cn.uscc.calc_check_digit("91110000600037341")? == "L"
+    assert stdnum.cn.uscc.format("91110000600037341L")? == "91110000600037341L"
+}
+
+test "reference co.nit" {
+    assert stdnum.co.nit.validate("213.123.432-1")? == "2131234321"
+    assert stdnum.co.nit.is_valid("213.123.432-1")
+    assert !stdnum.co.nit.is_valid("2131234325")
+    assert stdnum.co.nit.compact("213.123.432-1")? == "2131234321"
+    assert stdnum.co.nit.calc_check_digit("213123432")? == "1"
+    assert stdnum.co.nit.format("213.123.432-1")? == "213.123.432-1"
+}
+
+test "reference cr.cpf" {
+    assert stdnum.cr.cpf.validate("3-0455-0175")? == "0304550175"
+    assert stdnum.cr.cpf.is_valid("3-0455-0175")
+    assert !stdnum.cr.cpf.is_valid("30-1234-1234")
+    assert stdnum.cr.cpf.compact("3-0455-0175")? == "0304550175"
+    assert stdnum.cr.cpf.format("3-0455-0175")? == "03-0455-0175"
+}
+
+test "reference cr.cpj" {
+    assert stdnum.cr.cpj.validate("3-101-999999")? == "3101999999"
+    assert stdnum.cr.cpj.is_valid("3-101-999999")
+    assert !stdnum.cr.cpj.is_valid("3-534-123559")
+    assert stdnum.cr.cpj.compact("3-101-999999")? == "3101999999"
+    assert stdnum.cr.cpj.format("3-101-999999")? == "3-101-999999"
+}
+
+test "reference cr.cr" {
+    assert stdnum.cr.cr.validate("155812994816")? == "155812994816"
+    assert stdnum.cr.cr.is_valid("155812994816")
+    assert !stdnum.cr.cr.is_valid("30123456789")
+    assert stdnum.cr.cr.compact("155812994816")? == "155812994816"
+    assert stdnum.cr.cr.format("155812994816")? == "155812994816"
+}
+
+test "reference cu.ni" {
+    assert stdnum.cu.ni.validate("91021027775")? == "91021027775"
+    assert stdnum.cu.ni.is_valid("91021027775")
+    assert !stdnum.cu.ni.is_valid("9102102777A")
+    assert stdnum.cu.ni.compact("91021027775")? == "91021027775"
+    assert stdnum.cu.ni.get_birth_date("91021027775")? == "1991-02-10"
+    assert stdnum.cu.ni.get_gender("91021027775")? == "F"
+}
+
+test "reference cusip" {
+    assert stdnum.cusip.validate("DUS0421C5")? == "DUS0421C5"
+    assert stdnum.cusip.is_valid("DUS0421C5")
+    assert !stdnum.cusip.is_valid("DUS0421CN")
+    assert stdnum.cusip.compact("DUS0421C5")? == "DUS0421C5"
+    assert stdnum.cusip.calc_check_digit("DUS0421C")? == "5"
+    assert stdnum.cusip.to_isin("DUS0421C5")? == "USDUS0421C55"
+}
+
+test "reference cy.vat" {
+    assert stdnum.cy.vat.validate("CY-10259033P")? == "10259033P"
+    assert stdnum.cy.vat.is_valid("CY-10259033P")
+    assert !stdnum.cy.vat.is_valid("CY-10259033Z")
+    assert stdnum.cy.vat.compact("CY-10259033P")? == "10259033P"
+    assert stdnum.cy.vat.calc_check_digit("10259033")? == "P"
+}
+
+test "reference cz.bankaccount" {
+    assert stdnum.cz.bankaccount.validate("34278-0727558021/0100")? == "034278-0727558021/0100"
+    assert stdnum.cz.bankaccount.is_valid("34278-0727558021/0100")
+    assert !stdnum.cz.bankaccount.is_valid("4278-727558021/0100")
+    assert stdnum.cz.bankaccount.compact("34278-0727558021/0100")? == "034278-0727558021/0100"
+    assert stdnum.cz.bankaccount.to_bic("34278-0727558021/0100")? == "KOMBCZPP"
+    assert stdnum.cz.bankaccount.format("34278-0727558021/0100")? == "034278-0727558021/0100"
+}
+
+test "reference cz.dic" {
+    assert stdnum.cz.dic.validate("CZ 25123891")? == "25123891"
+    assert stdnum.cz.dic.is_valid("CZ 25123891")
+    assert !stdnum.cz.dic.is_valid("25123890")
+    assert stdnum.cz.dic.compact("CZ 25123891")? == "25123891"
+    assert stdnum.cz.dic.calc_check_digit_legal("25123891")? == "0"
+    assert stdnum.cz.dic.calc_check_digit_special("25123891")? == "9"
+}
+
+test "reference cz.ico" {
+    assert stdnum.cz.ico.validate("00177041")? == "00177041"
+    assert stdnum.cz.ico.is_valid("00177041")
+    assert !stdnum.cz.ico.is_valid("00177042")
+    assert stdnum.cz.ico.compact("00177041")? == "00177041"
+    assert stdnum.cz.ico.calc_check_digit("0017704")? == "1"
+}
+
+test "reference cz.rc" {
+    assert stdnum.cz.rc.validate("710319/2745")? == "7103192745"
+    assert stdnum.cz.rc.is_valid("710319/2745")
+    assert !stdnum.cz.rc.is_valid("7103192746")
+    assert stdnum.cz.rc.compact("710319/2745")? == "7103192745"
+    assert stdnum.cz.rc.get_birth_date("710319/2745")? == "1971-03-19"
+    assert stdnum.cz.rc.format("710319/2745")? == "710319/2745"
+}

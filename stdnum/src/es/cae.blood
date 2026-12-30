@@ -1,0 +1,55 @@
+// Adapted from python-stdnum 2.2, es/cae.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2024 Quique Porta
+
+namespace stdnum.es.cae
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return std.text.upper(stdnum.clean(input, "", 1024)?)
+}
+
+/// Check if the number provided is a valid CAE number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.es.cae.compact(input)?
+    if stdnum.size(number) != 13i64 {
+        fail .InvalidLength
+    }
+    if stdnum.part(number, 0, 2i64) != "ES" {
+        fail .InvalidFormat
+    }
+    if stdnum.part(number, 2i64, 5i64) != "000" {
+        fail .InvalidFormat
+    }
+    if ((!(stdnum.words(["48", "05", "32", "37", "09", "01", "53", "19", "25", "43",
+        "54", "21", "42", "15", "06", "28", "10", "23", "30", "41",
+        "47", "03", "08", "36", "27", "18", "14", "40", "04", "31",
+        "07", "02", "33", "39", "16", "20", "49", "13", "38", "55",
+        "35", "52", "56", "26", "45", "11", "24", "34", "22", "46",
+        "17", "51", "12", "50", "44", "29"])).contains(stdnum.part(number, 5i64, 7i64)))) {
+        fail .InvalidFormat
+    }
+    if ((!(stdnum.words(["HV", "HQ", "TT", "DM", "H4", "HN", "GP", "HX", "V1", "OB",
+        "RF", "AT", "L7", "E7", "L2", "L0", "DB", "HZ", "DP", "F7",
+        "OH", "PF", "HC", "VD", "HE", "C1", "HU", "HL", "HJ", "HR",
+        "H2", "V7", "HF", "AX", "BA", "HD", "OE", "M7", "HW", "A0",
+        "L3", "HA", "H7", "OR", "B0", "DA", "HT", "OV", "T1", "H0",
+        "AF", "F1", "B7", "EC", "T7", "A2", "H9", "A1", "OT", "HI",
+        "B6", "C7", "HK", "H1", "A6", "A9", "A7", "DF", "HS", "AV",
+        "HH", "B9", "B1", "H8", "HP", "H6", "OA", "L1", "HM", "AC",
+        "BT", "AW", "HB"])).contains(stdnum.part(number, 7i64, 9i64)))) {
+        fail .InvalidFormat
+    }
+    if !(stdnum.isdigits(stdnum.part(number, 9i64, 12i64))) {
+        fail .InvalidFormat
+    }
+    if !((("A" <= stdnum.at(number, 12i64)?) && (stdnum.at(number, 12i64)? <= "Z"))) {
+        fail .InvalidFormat
+    }
+    return number
+}
+
+/// Check if the number provided is a valid CAE number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

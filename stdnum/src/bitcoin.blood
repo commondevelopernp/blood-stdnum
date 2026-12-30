@@ -1,0 +1,100 @@
+// Adapted from python-stdnum 2.2, bitcoin.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2018 Arthur de Jong
+
+namespace stdnum.bitcoin
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.clean(input, " ", 1024)?
+    if ((std.text.lower(stdnum.part(number, 0, 3i64)) == "bc1")) {
+        number = std.text.lower(number)
+    }
+    return number
+}
+
+pub fn b58decode(arg_s: str) -> Vec<u8> fails { stdnum.ValidationError } {
+    let alphabet = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+    let bytes: Vec<u8> = []
+    let zeros: u64 = 0
+    if arg_s.len() > 4096 { fail .InvalidLength }
+    for i in 0..stdnum.size(arg_s).to_u64() {
+        let c = stdnum.at(arg_s, i.to_i64())?
+        if i == zeros && c == "1" { zeros += 1 }
+        let carry = stdnum.index(alphabet, c)?.to_u64()
+        for j in 0..bytes.len() {
+            let x = bytes[j].to_u64() * 58 + carry
+            bytes[j] = (x % 256).to_u8()
+            carry = x / 256
+        }
+        while carry != 0 {
+            bytes.push((carry % 256).to_u8())
+            carry = carry / 256
+        }
+    }
+    let out: Vec<u8> = Vec.filled(zeros, 0u8)
+    for j in 0..bytes.len() { out.push(bytes[bytes.len() - 1 - j]) }
+    return out
+}
+
+/// Calculate the Bech32 checksum.
+pub fn bech32_checksum(arg_values: Vec<i64>) -> i64 fails { stdnum.ValidationError } {
+    let generators: Vec<u64> = [996825010, 642813549, 513874426, 1027748829, 705979059]
+    let check: u64 = 1
+    for value in arg_values {
+        if value < 0 || value > 31 { fail .InvalidFormat }
+        let top = check >> 25
+        check = ((check & 33554431) << 5) | value.to_u64()
+        for bit in 0..5u64 {
+            if ((top >> bit) & 1) != 0 { check ^= generators[bit] }
+        }
+    }
+    return check.to_i64()
+}
+
+pub fn b32decode(arg_data: Vec<i64>) -> Vec<u8> fails { stdnum.ValidationError } {
+    let bits: u64 = 0
+    let acc: u64 = 0
+    let result: Vec<u8> = []
+    for digit in arg_data {
+        if digit < 0 || digit > 31 { fail .InvalidFormat }
+        acc = ((acc << 5) | digit.to_u64()) & 4095
+        bits += 5
+        if bits >= 8 {
+            bits -= 8
+            result.push(((acc >> bits) & 255).to_u8())
+        }
+    }
+    if bits >= 5 || (acc & ((1u64 << bits) - 1)) != 0 { fail .InvalidComponent }
+    return result
+}
+
+/// Check if the number provided is valid.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let n = compact(input)?
+    if n.starts_with("1") || n.starts_with("3") {
+        let bytes = b58decode(n)?
+        if bytes.len() != 25 { fail .InvalidLength }
+        let first = std.crypto.sha256(bytes.slice(0, 21))
+        let second = std.crypto.sha256(first)
+        for i in 0..4u64 { if second[i] != bytes[21 + i] { fail .InvalidChecksum } }
+    } else {
+        if !n.starts_with("bc1") { fail .InvalidComponent }
+        let data: Vec<i64> = [3, 3, 0, 2, 3]
+        for i in 3..stdnum.size(n).to_u64() {
+            data.push(stdnum.index("qpzry9x8gf2tvdw0s3jn54khce6mua7l", stdnum.at(n, i.to_i64())?)?)
+        }
+        if n.len() < 11 || n.len() > 90 { fail .InvalidLength }
+        if bech32_checksum(data)? != 1 { fail .InvalidChecksum }
+        let version = data[5]
+        let length = b32decode(data.slice(6, data.len() - 6))?.len()
+        if version > 16 { fail .InvalidComponent }
+        if length < 2 || length > 40 || (version == 0 && length != 20 && length != 32) { fail .InvalidLength }
+    }
+    return n
+}
+
+/// Check if the number provided is valid.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

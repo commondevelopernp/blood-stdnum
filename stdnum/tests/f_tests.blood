@@ -1,0 +1,119 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Examples and reference outputs from python-stdnum 2.2. See NOTICE.md.
+namespace stdnum.tests
+
+test "reference fi.alv" {
+    assert stdnum.fi.alv.validate("FI 20774740")? == "20774740"
+    assert stdnum.fi.alv.is_valid("FI 20774740")
+    assert !stdnum.fi.alv.is_valid("FI 20774741")
+    assert stdnum.fi.alv.compact("FI 20774740")? == "20774740"
+    assert stdnum.fi.alv.checksum("20774740")? == 0
+}
+
+test "reference fi.associationid" {
+    assert stdnum.fi.associationid.validate("123.123")? == "123123"
+    assert stdnum.fi.associationid.is_valid("123.123")
+    assert !stdnum.fi.associationid.is_valid("123123123")
+    assert stdnum.fi.associationid.compact("123.123")? == "123123"
+    assert stdnum.fi.associationid.format("123.123")? == "123.123"
+}
+
+test "reference fi.hetu" {
+    assert stdnum.fi.hetu.validate("131052-308T")? == "131052-308T"
+    assert stdnum.fi.hetu.is_valid("131052-308T")
+    assert !stdnum.fi.hetu.is_valid("131052-308U")
+    assert stdnum.fi.hetu.compact("131052-308T")? == "131052-308T"
+    assert stdnum.fi.hetu.format("131052-308T")? == "131052-308T"
+}
+
+test "reference fi.veronumero" {
+    assert stdnum.fi.veronumero.validate("123456789123")? == "123456789123"
+    assert stdnum.fi.veronumero.is_valid("123456789123")
+    assert !stdnum.fi.veronumero.is_valid("12345678912A")
+    assert stdnum.fi.veronumero.compact("123456789123")? == "123456789123"
+}
+
+test "reference fi.ytunnus" {
+    assert stdnum.fi.ytunnus.validate("2077474-0")? == "20774740"
+    assert stdnum.fi.ytunnus.is_valid("2077474-0")
+    assert !stdnum.fi.ytunnus.is_valid("2077474-1")
+    assert stdnum.fi.ytunnus.compact("2077474-0")? == "20774740"
+    assert stdnum.fi.ytunnus.format("2077474-0")? == "2077474-0"
+}
+
+test "reference figi" {
+    assert stdnum.figi.validate("BBG000BLNQ16")? == "BBG000BLNQ16"
+    assert stdnum.figi.is_valid("BBG000BLNQ16")
+    assert !stdnum.figi.is_valid("BBG000BLNQ14")
+    assert stdnum.figi.compact("BBG000BLNQ16")? == "BBG000BLNQ16"
+    assert stdnum.figi.calc_check_digit("BBG000BLNQ1")? == "6"
+}
+
+test "reference fo.vn" {
+    assert stdnum.fo.vn.validate("623857")? == "623857"
+    assert stdnum.fo.vn.is_valid("623857")
+    assert !stdnum.fo.vn.is_valid("1234")
+    assert stdnum.fo.vn.compact("623857")? == "623857"
+    assert stdnum.fo.vn.format("623857")? == "623857"
+}
+
+test "reference fr.accise" {
+    assert stdnum.fr.accise.validate("FR023004N9448")? == "FR023004N9448"
+    assert stdnum.fr.accise.is_valid("FR023004N9448")
+    assert !stdnum.fr.accise.is_valid("FR0XX907E0820")
+    assert stdnum.fr.accise.compact("FR023004N9448")? == "FR023004N9448"
+}
+
+test "reference fr.nif" {
+    assert stdnum.fr.nif.validate("3023217600053")? == "3023217600053"
+    assert stdnum.fr.nif.is_valid("3023217600053")
+    assert !stdnum.fr.nif.is_valid("3023217600054")
+    assert stdnum.fr.nif.compact("3023217600053")? == "3023217600053"
+    assert stdnum.fr.nif.calc_check_digits("30232176000")? == "053"
+    assert stdnum.fr.nif.format("3023217600053")? == "30 23 217 600 053"
+}
+
+test "reference fr.nir" {
+    assert stdnum.fr.nir.validate("2 95 10 99 126 111 93")? == "295109912611193"
+    assert stdnum.fr.nir.is_valid("2 95 10 99 126 111 93")
+    assert !stdnum.fr.nir.is_valid("295109912611199")
+    assert stdnum.fr.nir.compact("2 95 10 99 126 111 93")? == "295109912611193"
+    assert stdnum.fr.nir.calc_check_digits("2951099126111")? == "93"
+    assert stdnum.fr.nir.format("2 95 10 99 126 111 93")? == "2 95 10 99 126 111 93"
+}
+
+test "reference fr.rcs" {
+    assert stdnum.fr.rcs.validate("RCS Nancy B 323 159 715")? == "RCS Nancy B 323159715"
+    assert stdnum.fr.rcs.is_valid("RCS Nancy B 323 159 715")
+    assert !stdnum.fr.rcs.is_valid("RCS Nancy B 323 159 716")
+    assert stdnum.fr.rcs.compact("RCS Nancy B 323 159 715")? == "RCS Nancy B 323159715"
+    assert stdnum.fr.rcs.format("RCS Nancy B 323 159 715")? == "RCS Nancy B 323 159 715"
+    assert stdnum.fr.rcs.to_siren("RCS Nancy B 323 159 715")? == "323159715"
+}
+
+test "reference fr.siren" {
+    assert stdnum.fr.siren.validate("552 008 443")? == "552008443"
+    assert stdnum.fr.siren.is_valid("552 008 443")
+    assert !stdnum.fr.siren.is_valid("404833047")
+    assert stdnum.fr.siren.compact("552 008 443")? == "552008443"
+    assert stdnum.fr.siren.to_tva("552 008 443")? == "19 552 008 443"
+    assert stdnum.fr.siren.format("552 008 443")? == "552 008 443"
+}
+
+test "reference fr.siret" {
+    assert stdnum.fr.siret.validate("73282932000074")? == "73282932000074"
+    assert stdnum.fr.siret.is_valid("73282932000074")
+    assert !stdnum.fr.siret.is_valid("73282932000079")
+    assert stdnum.fr.siret.compact("73282932000074")? == "73282932000074"
+    assert stdnum.fr.siret.to_siren("73282932000074")? == "732829320"
+    assert stdnum.fr.siret.to_tva("73282932000074")? == "44732829320"
+    assert stdnum.fr.siret.format("73282932000074")? == "732 829 320 00074"
+}
+
+test "reference fr.tva" {
+    assert stdnum.fr.tva.validate("Fr 40 303 265 045")? == "40303265045"
+    assert stdnum.fr.tva.is_valid("Fr 40 303 265 045")
+    assert !stdnum.fr.tva.is_valid("84 323 140 391")
+    assert stdnum.fr.tva.compact("Fr 40 303 265 045")? == "40303265045"
+    assert stdnum.fr.tva.to_siren("Fr 40 303 265 045")? == "303265045"
+}

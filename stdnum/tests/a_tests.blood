@@ -1,0 +1,118 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Examples and reference outputs from python-stdnum 2.2. See NOTICE.md.
+namespace stdnum.tests
+
+test "reference ad.nrt" {
+    assert stdnum.ad.nrt.validate("U-132950-X")? == "U132950X"
+    assert stdnum.ad.nrt.is_valid("U-132950-X")
+    assert !stdnum.ad.nrt.is_valid("A123B")
+    assert stdnum.ad.nrt.compact("U-132950-X")? == "U132950X"
+    assert stdnum.ad.nrt.format("U-132950-X")? == "U-132950-X"
+}
+
+test "reference al.nipt" {
+    assert stdnum.al.nipt.validate("AL J 91402501 L")? == "J91402501L"
+    assert stdnum.al.nipt.is_valid("AL J 91402501 L")
+    assert !stdnum.al.nipt.is_valid("(AL) J 91402501")
+    assert stdnum.al.nipt.compact("AL J 91402501 L")? == "J91402501L"
+}
+
+test "reference ar.cbu" {
+    assert stdnum.ar.cbu.validate("2850590940090418135201")? == "2850590940090418135201"
+    assert stdnum.ar.cbu.is_valid("2850590940090418135201")
+    assert !stdnum.ar.cbu.is_valid("2810590940090418135201")
+    assert stdnum.ar.cbu.compact("2850590940090418135201")? == "2850590940090418135201"
+    assert stdnum.ar.cbu.calc_check_digit("285059094009041813520")? == "3"
+    assert stdnum.ar.cbu.format("2850590940090418135201")? == "28505909 40090418135201"
+}
+
+test "reference ar.cuit" {
+    assert stdnum.ar.cuit.validate("20-05536168-2")? == "20055361682"
+    assert stdnum.ar.cuit.is_valid("20-05536168-2")
+    assert !stdnum.ar.cuit.is_valid("20267565392")
+    assert stdnum.ar.cuit.compact("20-05536168-2")? == "20055361682"
+    assert stdnum.ar.cuit.calc_check_digit("2005536168")? == "2"
+    assert stdnum.ar.cuit.format("20-05536168-2")? == "20-05536168-2"
+}
+
+test "reference ar.dni" {
+    assert stdnum.ar.dni.validate("20.123.456")? == "20123456"
+    assert stdnum.ar.dni.is_valid("20.123.456")
+    assert !stdnum.ar.dni.is_valid("2012345699")
+    assert stdnum.ar.dni.compact("20.123.456")? == "20123456"
+    assert stdnum.ar.dni.format("20.123.456")? == "20.123.456"
+}
+
+test "reference at.businessid" {
+    assert stdnum.at.businessid.validate("FN 122119m")? == "122119m"
+    assert stdnum.at.businessid.is_valid("FN 122119m")
+    assert !stdnum.at.businessid.is_valid("m123123")
+    assert stdnum.at.businessid.compact("FN 122119m")? == "122119m"
+}
+
+test "reference at.postleitzahl" {
+    assert stdnum.at.postleitzahl.validate("5090")? == "5090"
+    assert stdnum.at.postleitzahl.is_valid("5090")
+    assert !stdnum.at.postleitzahl.is_valid("4231")
+    assert stdnum.at.postleitzahl.compact("5090")? == "5090"
+}
+
+test "reference at.tin" {
+    assert stdnum.at.tin.validate("59-119/9013")? == "591199013"
+    assert stdnum.at.tin.is_valid("59-119/9013")
+    assert !stdnum.at.tin.is_valid("00XXXXXXX")
+    assert stdnum.at.tin.compact("59-119/9013")? == "591199013"
+    assert stdnum.at.tin.calc_check_digit("59119901")? == "3"
+    assert stdnum.at.tin.format("59-119/9013")? == "59-119/9013"
+}
+
+test "reference at.uid" {
+    assert stdnum.at.uid.validate("AT U13585627")? == "U13585627"
+    assert stdnum.at.uid.is_valid("AT U13585627")
+    assert !stdnum.at.uid.is_valid("U1358562")
+    assert stdnum.at.uid.compact("AT U13585627")? == "U13585627"
+    assert stdnum.at.uid.calc_check_digit("U1358562")? == "7"
+}
+
+test "reference at.vnr" {
+    assert stdnum.at.vnr.validate("1237 010180")? == "1237010180"
+    assert stdnum.at.vnr.is_valid("1237 010180")
+    assert !stdnum.at.vnr.is_valid("2237 010180")
+    assert stdnum.at.vnr.compact("1237 010180")? == "1237010180"
+    assert stdnum.at.vnr.calc_check_digit("123701018")? == "7"
+}
+
+test "reference au.abn" {
+    assert stdnum.au.abn.validate("83 914 571 673")? == "83914571673"
+    assert stdnum.au.abn.is_valid("83 914 571 673")
+    assert !stdnum.au.abn.is_valid("99 999 999 999")
+    assert stdnum.au.abn.compact("83 914 571 673")? == "83914571673"
+    assert stdnum.au.abn.calc_check_digits("839145716")? == "88"
+    assert stdnum.au.abn.format("83 914 571 673")? == "83 914 571 673"
+}
+
+test "reference au.acn" {
+    assert stdnum.au.acn.validate("004 085 616")? == "004085616"
+    assert stdnum.au.acn.is_valid("004 085 616")
+    assert !stdnum.au.acn.is_valid("999 999 999")
+    assert stdnum.au.acn.compact("004 085 616")? == "004085616"
+    assert stdnum.au.acn.calc_check_digit("00408561")? == "6"
+    assert stdnum.au.acn.format("004 085 616")? == "004 085 616"
+    assert stdnum.au.acn.to_abn("004 085 616")? == "53004085616"
+}
+
+test "reference au.tfn" {
+    assert stdnum.au.tfn.validate("123 456 782")? == "123456782"
+    assert stdnum.au.tfn.is_valid("123 456 782")
+    assert !stdnum.au.tfn.is_valid("999 999 999")
+    assert stdnum.au.tfn.compact("123 456 782")? == "123456782"
+    assert stdnum.au.tfn.checksum("123456782")? == 0
+    assert stdnum.au.tfn.format("123 456 782")? == "123 456 782"
+}
+
+test "reference az.voen" {
+    assert stdnum.az.voen.validate("140 155 5071")? == "1401555071"
+    assert stdnum.az.voen.is_valid("140 155 5071")
+    assert !stdnum.az.voen.is_valid("140 155 5081")
+    assert stdnum.az.voen.compact("140 155 5071")? == "1401555071"
+}

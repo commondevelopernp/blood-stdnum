@@ -1,0 +1,175 @@
+// Adapted from python-stdnum 2.2, meid.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2010-2025 Arthur de Jong
+
+namespace stdnum.meid
+
+pub fn _cleanup(input: str) -> str fails { stdnum.ValidationError } {
+    return std.text.upper(stdnum.clean(input, " -", 1024)?)
+}
+
+pub fn _ishex(input: str) -> bool fails { stdnum.ValidationError } {
+    let seq2: str = input.clone()
+    for idx1 in 0..stdnum.size(seq2).to_u64() {
+        if !("0123456789ABCDEF").contains(stdnum.at(seq2, idx1.to_i64())?) {
+            return false
+        }
+    }
+    return true
+}
+
+pub fn _parse(input: str) -> Vec<str> fails { stdnum.ValidationError } {
+    let number: str = stdnum.meid._cleanup(input)?
+    if (((stdnum.numbers([14i64, 15i64])).contains(stdnum.size(number)))) {
+        if !(stdnum.meid._ishex(number)?) {
+            fail .InvalidFormat
+        }
+        return stdnum.words([stdnum.part(number, 0i64, 14i64), stdnum.part(number, 14i64, std.i64.MAX)])
+    } else {
+        if (((stdnum.numbers([18i64, 19i64])).contains(stdnum.size(number)))) {
+            if !(stdnum.isdigits(number)) {
+                fail .InvalidFormat
+            }
+            return stdnum.words([stdnum.part(number, 0i64, 18i64), stdnum.part(number, 18i64, std.i64.MAX)])
+        } else {
+            fail .InvalidLength
+        }
+    }
+}
+
+/// Calculate the check digit for the number.
+pub fn calc_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    if stdnum.isdigits(input) {
+        return stdnum.luhn.calc_check_digit(input)?
+    } else {
+        return stdnum.luhn.calc_check_digit_with(input, "0123456789ABCDEF")?
+    }
+}
+
+/// Convert the MEID number to the minimal (hexadecimal) representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    compact_with(input, true)?
+}
+
+pub fn compact_with(input: str, arg_strip_check_digit: bool) -> str fails { stdnum.ValidationError } {
+    let parts1 = stdnum.meid._parse(input)?
+    let number: str = (parts1.get_cloned(0i64.to_u64()) ?? { fail .InvalidLength })
+    let v_cd: str = (parts1.get_cloned(1i64.to_u64()) ?? { fail .InvalidLength })
+    if arg_strip_check_digit {
+        v_cd = ""
+    }
+    if stdnum.size(number) == 18i64 {
+        number = stdnum.meid.as_hex(stdnum.decimal(stdnum.part(number, 0i64, 10i64))?, stdnum.decimal(stdnum.part(number, 10i64, 18i64))?)?
+        if !v_cd.is_empty() {
+            v_cd = stdnum.meid.calc_check_digit(number)?
+        }
+    }
+    return stdnum.concat(number, v_cd)
+}
+
+/// Check if the number is a valid MEID number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    validate_with(input, true)?
+}
+
+pub fn validate_with(input: str, arg_strip_check_digit: bool) -> str fails { stdnum.ValidationError } {
+    let v_manufacturer_code: i64 = 0
+    let v_serial_num: i64 = 0
+    let parts1 = stdnum.meid._parse(input)?
+    let number: str = (parts1.get_cloned(0i64.to_u64()) ?? { fail .InvalidLength })
+    let v_cd: str = (parts1.get_cloned(1i64.to_u64()) ?? { fail .InvalidLength })
+    if stdnum.size(number) == 18i64 {
+        if !v_cd.is_empty() {
+            let _ = stdnum.luhn.validate(stdnum.concat(number, v_cd))?
+        }
+        v_manufacturer_code = stdnum.decimal(stdnum.part(number, 0i64, 10i64))?
+        v_serial_num = stdnum.decimal(stdnum.part(number, 10i64, 18i64))?
+        if (((v_manufacturer_code > 4294967295i64)) || ((v_serial_num > 16777215i64))) {
+            fail .InvalidComponent
+        }
+        number = stdnum.meid.as_hex(v_manufacturer_code, v_serial_num)?
+        v_cd = stdnum.meid.calc_check_digit(number)?
+    } else {
+        if stdnum.isdigits(number) {
+            let _ = stdnum.imei.validate(stdnum.concat(number, v_cd))?
+        } else {
+            if !v_cd.is_empty() {
+                let _ = stdnum.luhn.validate_with(stdnum.concat(number, v_cd), "0123456789ABCDEF")?
+            }
+        }
+    }
+    if arg_strip_check_digit {
+        v_cd = ""
+    }
+    return stdnum.concat(number, v_cd)
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    format_with(input, " ", "", false)?
+}
+
+pub fn format_with(input: str, arg_separator: str, arg_format: str, arg_add_check_digit: bool) -> str fails { stdnum.ValidationError } {
+    let parts: Vec<str> = []
+    let parts1 = stdnum.meid._parse(input)?
+    let number: str = (parts1.get_cloned(0i64.to_u64()) ?? { fail .InvalidLength })
+    let v_cd: str = (parts1.get_cloned(1i64.to_u64()) ?? { fail .InvalidLength })
+    if (((arg_format.clone() == "dec")) && ((stdnum.size(number) == 14i64))) {
+        number = stdnum.concat(stdnum.pad(std.text.show(stdnum.parse_hex(stdnum.part(number, 0i64, 8i64))?), 10, "0"), stdnum.pad(std.text.show(stdnum.parse_hex(stdnum.part(number, 8i64, 14i64))?), 8, "0"))
+        if !v_cd.is_empty() {
+            v_cd = stdnum.meid.calc_check_digit(number)?
+        }
+    } else {
+        if (((arg_format.clone() == "hex")) && ((stdnum.size(number) == 18i64))) {
+            number = stdnum.meid.as_hex(stdnum.decimal(stdnum.part(number, 0i64, 10i64))?, stdnum.decimal(stdnum.part(number, 10i64, 18i64))?)?
+            if !v_cd.is_empty() {
+                v_cd = stdnum.meid.calc_check_digit(number)?
+            }
+        }
+    }
+    if (arg_add_check_digit && !(!v_cd.is_empty())) {
+        v_cd = stdnum.meid.calc_check_digit(number)?
+    }
+    if stdnum.size(number) == 14i64 {
+        let acc2: Vec<str> = []
+        for idx3 in 0..std.num.max(0i64, (7i64 - 0i64 + 1i64 - 1) / 1i64).to_u64() {
+            acc2.push(stdnum.part(number, ((0i64 + idx3.to_i64() * 1i64) * 2i64), (((0i64 + idx3.to_i64() * 1i64) * 2i64) + 2i64)))
+        }
+        parts = acc2
+        parts.push(v_cd)
+    } else {
+        parts = stdnum.words([stdnum.part(number, 0, 5i64), stdnum.part(number, 5i64, 10i64), stdnum.part(number, 10i64, 14i64), stdnum.part(number, 14i64, std.i64.MAX), v_cd])
+    }
+    let acc4: Vec<str> = []
+    let seq6: Vec<str> = parts
+    for idx5 in 0..seq6.len() {
+        if !(!(seq6[idx5]).is_empty()) { continue }
+        acc4.push(seq6[idx5].clone())
+    }
+    return std.text.join(acc4, arg_separator)
+}
+
+/// Convert the number to its binary representation (without the check digit).
+pub fn to_binary(input: str) -> Vec<u8> fails { stdnum.ValidationError } {
+    return std.enc.hex_decode_vec(compact(input)?) ?? { fail .InvalidFormat }
+}
+
+/// Convert the provided MEID to a pseudo ESN (pESN).
+pub fn to_pseudo_esn(input: str) -> str fails { stdnum.ValidationError } {
+    let hash = std.crypto.sha1(to_binary(input)?)
+    return stdnum.concat("80", std.text.upper(stdnum.part(std.enc.hex_str(hash), -6, std.i64.MAX)))
+}
+
+pub fn as_hex(arg_a: i64, arg_b: i64) -> str fails { stdnum.ValidationError } {
+    return stdnum.concat(std.text.fmt_hex_u64_upper(arg_a.to_u64(), 8), std.text.fmt_hex_u64_upper(arg_b.to_u64(), 6))
+}
+
+/// Check if the number is a valid MEID number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}
+
+pub fn is_valid_with(input: str, arg_strip_check_digit: bool) -> bool {
+    let n = validate_with(input, arg_strip_check_digit) ?? { return false }
+    !n.is_empty()
+}

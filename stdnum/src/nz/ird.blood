@@ -1,0 +1,68 @@
+// Adapted from python-stdnum 2.2, nz/ird.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2019 Leandro Regueiro
+
+namespace stdnum.nz.ird
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = std.text.upper(stdnum.clean(input, " -", 1024)?)
+    if (number.starts_with("NZ")) {
+        return stdnum.part(number, 2i64, std.i64.MAX)
+    }
+    return number
+}
+
+/// Calculate the check digit.
+pub fn calc_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    let v_primary_weights: Vec<i64> = stdnum.numbers([3i64, 2i64, 7i64, 6i64, 5i64, 4i64, 3i64, 2i64])
+    let v_secondary_weights: Vec<i64> = stdnum.numbers([7i64, 4i64, 3i64, 2i64, 5i64, 2i64, 7i64, 6i64])
+    let number: str = stdnum.pad(input, 8i64, "0")
+    let acc1: i64 = 0
+    let seq3: Vec<i64> = v_primary_weights
+    let seq4: str = number
+    for idx2 in 0..std.num.min(seq3.len(), stdnum.size(seq4).to_u64()) {
+        acc1 += (seq3[idx2] * stdnum.decimal(stdnum.at(seq4, idx2.to_i64())?)?)
+    }
+    let v_s: i64 = stdnum.modulo((-acc1), 11i64)
+    if v_s != 10i64 {
+        return std.text.show(v_s)
+    }
+    let acc5: i64 = 0
+    let seq7: Vec<i64> = v_secondary_weights
+    let seq8: str = number
+    for idx6 in 0..std.num.min(seq7.len(), stdnum.size(seq8).to_u64()) {
+        acc5 += (seq7[idx6] * stdnum.decimal(stdnum.at(seq8, idx6.to_i64())?)?)
+    }
+    v_s = stdnum.modulo((-acc5), 11i64)
+    return std.text.show(v_s)
+}
+
+/// Check if the number is a valid IRD number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.nz.ird.compact(input)?
+    if ((!(stdnum.numbers([8i64, 9i64])).contains(stdnum.size(number)))) {
+        fail .InvalidLength
+    }
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if !(((10000000i64 < stdnum.decimal(number)?) && (stdnum.decimal(number)? < 150000000i64))) {
+        fail .InvalidComponent
+    }
+    if stdnum.at(number, -1i64)? != stdnum.nz.ird.calc_check_digit(stdnum.part(number, 0, -1i64))? {
+        fail .InvalidChecksum
+    }
+    return number
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.nz.ird.compact(input)?
+    return std.text.join(stdnum.words([stdnum.part(number, 0, -6i64), stdnum.part(number, -6i64, -3i64), stdnum.part(number, -3i64, std.i64.MAX)]), "-")
+}
+
+/// Check if the number is a valid IRD number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

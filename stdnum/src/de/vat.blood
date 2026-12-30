@@ -1,0 +1,32 @@
+// Adapted from python-stdnum 2.2, de/vat.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2012, 2013 Arthur de Jong
+
+namespace stdnum.de.vat
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = std.text.upper(stdnum.clean(input, " -./,", 1024)?)
+    if (number.starts_with("DE")) {
+        number = stdnum.part(number, 2i64, std.i64.MAX)
+    }
+    return number
+}
+
+/// Check if the number provided is a valid VAT number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.de.vat.compact(input)?
+    if (!(stdnum.isdigits(number)) || ((stdnum.at(number, 0i64)? == "0"))) {
+        fail .InvalidFormat
+    }
+    if stdnum.size(number) != 9i64 {
+        fail .InvalidLength
+    }
+    let _ = stdnum.iso7064.mod_11_10.validate(number)?
+    return number
+}
+
+/// Check if the number provided is a valid VAT number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

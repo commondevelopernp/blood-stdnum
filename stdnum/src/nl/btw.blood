@@ -1,0 +1,40 @@
+// Adapted from python-stdnum 2.2, nl/btw.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2012-2020 Arthur de Jong
+
+namespace stdnum.nl.btw
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = std.text.upper(stdnum.clean(input, " -.", 1024)?)
+    if (number.starts_with("NL")) {
+        number = stdnum.part(number, 2i64, std.i64.MAX)
+    }
+    return stdnum.concat(stdnum.nl.bsn.compact(stdnum.part(number, 0, -3i64))?, stdnum.part(number, -3i64, std.i64.MAX))
+}
+
+/// Check if the number is a valid btw number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.nl.btw.compact(input)?
+    if (!(stdnum.isdigits(stdnum.part(number, 0, 9i64))) || ((stdnum.decimal(stdnum.part(number, 0, 9i64))? <= 0i64))) {
+        fail .InvalidFormat
+    }
+    if (!(stdnum.isdigits(stdnum.part(number, 10i64, std.i64.MAX))) || ((stdnum.decimal(stdnum.part(number, 10i64, std.i64.MAX))? <= 0i64))) {
+        fail .InvalidFormat
+    }
+    if stdnum.size(number) != 12i64 {
+        fail .InvalidLength
+    }
+    if stdnum.at(number, 9i64)? != "B" {
+        fail .InvalidFormat
+    }
+    if (!(stdnum.nl.bsn.is_valid(stdnum.part(number, 0, 9i64))) && !(stdnum.iso7064.mod_97_10.is_valid(stdnum.concat("NL", number)))) {
+        fail .InvalidChecksum
+    }
+    return number
+}
+
+/// Check if the number is a valid btw number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

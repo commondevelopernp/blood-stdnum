@@ -1,0 +1,52 @@
+// Adapted from python-stdnum 2.2, be/ssn.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2023-2024 Jeff Horemans
+
+namespace stdnum.be.ssn
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.be.nn.compact(input)?
+}
+
+/// Check if the number is a valid Belgian SSN.
+pub fn validate(input: str) -> str needs { std.sys.Clock } fails { stdnum.ValidationError } {
+    return stdnum.be.bis.validate(input) ?? stdnum.be.nn.validate(input)?
+}
+
+pub fn guess_type(input: str) -> str needs { std.sys.Clock } fails { stdnum.ValidationError } {
+    let n = input.clone()
+    if stdnum.be.nn.is_valid(n) { return "nn" }
+    if stdnum.be.bis.is_valid(n) { return "bis" }
+    return ""
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.be.nn.format(input)?
+}
+
+pub fn get_birth_year(input: str) -> Option<i64> needs { std.sys.Clock } fails { stdnum.ValidationError } {
+    return stdnum.be.nn.get_birth_year(input)?
+}
+
+pub fn get_birth_month(input: str) -> Option<i64> needs { std.sys.Clock } fails { stdnum.ValidationError } {
+    return stdnum.be.nn.get_birth_month(input)?
+}
+
+pub fn get_birth_date(input: str) -> str needs { std.sys.Clock } fails { stdnum.ValidationError } {
+    return stdnum.be.nn.get_birth_date(input)?
+}
+
+/// Get the person's gender ('M' or 'F').
+pub fn get_gender(input: str) -> str needs { std.sys.Clock } fails { stdnum.ValidationError } {
+    let n = input.clone()
+    if stdnum.be.nn.is_valid(n) { return stdnum.be.nn.get_gender(n)? }
+    if stdnum.be.bis.is_valid(n) { return stdnum.be.bis.get_gender(n)? }
+    return ""
+}
+
+/// Check if the number is a valid Belgian SSN number.
+pub fn is_valid(number: str) -> bool needs { std.sys.Clock } {
+    (try validate(number)).is_ok()
+}

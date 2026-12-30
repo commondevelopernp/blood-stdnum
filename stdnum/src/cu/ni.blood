@@ -1,0 +1,55 @@
+// Adapted from python-stdnum 2.2, cu/ni.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2019 Arthur de Jong
+
+namespace stdnum.cu.ni
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.clean(input, " ", 1024)?
+}
+
+pub fn get_birth_date(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.cu.ni.compact(input)?
+    let year: i64 = stdnum.decimal(stdnum.part(number, 0i64, 2i64))?
+    let month: i64 = stdnum.decimal(stdnum.part(number, 2i64, 4i64))?
+    let day: i64 = stdnum.decimal(stdnum.part(number, 4i64, 6i64))?
+    if stdnum.at(number, 6i64)? == "9" {
+        year = (year + 1800i64)
+    } else {
+        if (("0" <= stdnum.at(number, 6i64)?) && (stdnum.at(number, 6i64)? <= "5")) {
+            year = (year + 1900i64)
+        } else {
+            year = (year + 2000i64)
+        }
+    }
+    return stdnum.calendar(year, month, day)?
+}
+
+/// Get the gender (M/F) from the person's NI.
+pub fn get_gender(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.cu.ni.compact(input)?
+    if (stdnum.remainder(stdnum.at(number, 9i64)?, 2i64)? != 0) {
+        return "F"
+    } else {
+        return "M"
+    }
+}
+
+/// Check if the number is a valid NI.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.cu.ni.compact(input)?
+    if stdnum.size(number) != 11i64 {
+        fail .InvalidLength
+    }
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    let _ = stdnum.cu.ni.get_birth_date(number)?
+    return number
+}
+
+/// Check if the number is a valid NI.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

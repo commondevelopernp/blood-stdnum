@@ -1,0 +1,102 @@
+// Adapted from python-stdnum 2.2, it/aic.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2020 Fabrizio Montanari
+
+namespace stdnum.it.aic
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return std.text.upper(stdnum.clean(input, " ", 1024)?)
+}
+
+/// Convert a BASE32 representation of an AIC to a BASE10 one.
+pub fn from_base32(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.it.aic.compact(input)?
+    let acc1: bool = true
+    let seq3: str = number
+    for idx2 in 0..stdnum.size(seq3).to_u64() {
+        if !(((("0123456789BCDFGHJKLMNPQRSTUVWXYZ").contains(stdnum.at(seq3, idx2.to_i64())?)))) { acc1 = false; break }
+    }
+    if !(acc1) {
+        fail .InvalidFormat
+    }
+    let acc4: i64 = 0
+    let seq6: str = stdnum.stride(number, -1)
+    for idx5 in 0..stdnum.size(seq6).to_u64() {
+        acc4 += (stdnum.index("0123456789BCDFGHJKLMNPQRSTUVWXYZ", stdnum.at(seq6, idx5.to_i64())?)? * stdnum.power(32i64, (idx5.to_i64() + 0i64))?)
+    }
+    let v_s: i64 = acc4
+    return stdnum.pad(std.text.show(v_s), 9i64, "0")
+}
+
+/// Convert a BASE10 representation of an AIC to a BASE32 one.
+pub fn to_base32(input: str) -> str fails { stdnum.ValidationError } {
+    let alphabet = "0123456789BCDFGHJKLMNPQRSTUVWXYZ"
+    let n = stdnum.decimal(compact(input)?)?
+    let s = ""
+    while n > 31 {
+        s = stdnum.concat(stdnum.at(alphabet, n % 32)?, s)
+        n = n / 32
+    }
+    return stdnum.pad(stdnum.concat(stdnum.at(alphabet, n)?, s), 6, "0")
+}
+
+/// Calculate the check digit for the BASE10 AIC code.
+pub fn calc_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.it.aic.compact(input)?
+    let weights: Vec<i64> = stdnum.numbers([1i64, 2i64, 1i64, 2i64, 1i64, 2i64, 1i64, 2i64])
+    let acc1: i64 = 0
+    let acc3: Vec<i64> = []
+    let seq5: Vec<i64> = weights
+    let seq6: str = number
+    for idx4 in 0..std.num.min(seq5.len(), stdnum.size(seq6).to_u64()) {
+        acc3.push((seq5[idx4] * stdnum.decimal(stdnum.at(seq6, idx4.to_i64())?)?))
+    }
+    let seq7: Vec<i64> = acc3
+    for idx2 in 0..seq7.len() {
+        acc1 += ((seq7[idx2] / 10i64) + stdnum.modulo(seq7[idx2], 10i64))
+    }
+    return std.text.show(stdnum.modulo(acc1, 10i64))
+}
+
+/// Check if a string is a valid BASE10 representation of an AIC.
+pub fn validate_base10(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.it.aic.compact(input)?
+    if stdnum.size(number) != 9i64 {
+        fail .InvalidLength
+    }
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if stdnum.at(number, 0i64)? != "0" {
+        fail .InvalidComponent
+    }
+    if stdnum.it.aic.calc_check_digit(number)? != stdnum.at(number, -1i64)? {
+        fail .InvalidChecksum
+    }
+    return number
+}
+
+/// Check if a string is a valid BASE32 representation of an AIC.
+pub fn validate_base32(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.it.aic.compact(input)?
+    if stdnum.size(number) != 6i64 {
+        fail .InvalidLength
+    }
+    return stdnum.it.aic.validate_base10(stdnum.it.aic.from_base32(number)?)?
+}
+
+/// Check if a string is a valid AIC.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.it.aic.compact(input)?
+    if stdnum.size(number) == 6i64 {
+        return stdnum.it.aic.validate_base32(number)?
+    } else {
+        return stdnum.it.aic.validate_base10(number)?
+    }
+}
+
+/// Check if the given string is a valid AIC code.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

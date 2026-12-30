@@ -1,0 +1,92 @@
+// Adapted from python-stdnum 2.2, isin.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2015-2017 Arthur de Jong
+
+namespace stdnum.isin
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return std.text.upper(stdnum.clean(input, " ", 1024)?)
+}
+
+/// Calculate the check digits for the number.
+pub fn calc_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    let acc1: Vec<str> = []
+    let seq3: str = input.clone()
+    for idx2 in 0..stdnum.size(seq3).to_u64() {
+        acc1.push(std.text.show(stdnum.index("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ", stdnum.at(seq3, idx2.to_i64())?)?))
+    }
+    let number: str = std.text.join(acc1, "")
+    let acc4: Vec<str> = []
+    let seq6: str = stdnum.stride(number, -1)
+    for idx5 in 0..stdnum.size(seq6).to_u64() {
+        acc4.push(std.text.show((((stdnum.numbers([2i64, 1i64])).get_cloned((stdnum.modulo((idx5.to_i64() + 0i64), 2i64)).to_u64()) ?? { fail .InvalidLength }) * stdnum.decimal(stdnum.at(seq6, idx5.to_i64())?)?)))
+    }
+    number = std.text.join(acc4, "")
+    let acc7: i64 = 0
+    let seq9: str = number
+    for idx8 in 0..stdnum.size(seq9).to_u64() {
+        acc7 += stdnum.decimal(stdnum.at(seq9, idx8.to_i64())?)?
+    }
+    return std.text.show(stdnum.modulo((10i64 - acc7), 10i64))
+}
+
+/// Check if the number provided is valid.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.isin.compact(input)?
+    let acc1: bool = true
+    let seq3: str = number
+    for idx2 in 0..stdnum.size(seq3).to_u64() {
+        if !(((("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ").contains(stdnum.at(seq3, idx2.to_i64())?)))) { acc1 = false; break }
+    }
+    if !(acc1) {
+        fail .InvalidFormat
+    }
+    if stdnum.size(number) != 12i64 {
+        fail .InvalidLength
+    }
+    if ((!(stdnum.words(["FR", "SD", "TT", "XF", "GN", "LB", "CO", "CK", "HN", "GP",
+        "GI", "LR", "LY", "GL", "KY", "EE", "SV", "TF", "TR", "TW",
+        "XC", "AS", "GS", "LU", "MQ", "QT", "SC", "QS", "YE", "PM",
+        "NI", "SZ", "GF", "SA", "CY", "VN", "HR", "NP", "ML", "IM",
+        "AQ", "SS", "AX", "BA", "BV", "AI", "CL", "XK", "KE", "XS",
+        "BE", "TN", "CM", "FO", "MH", "US", "ZA", "JM", "XB", "ER",
+        "NG", "TZ", "TC", "ME", "MO", "DO", "GE", "IT", "GQ", "SJ",
+        "IE", "AF", "RS", "SY", "AL", "BD", "DJ", "EC", "MM", "TK",
+        "MK", "CW", "MV", "CV", "TD", "NF", "UZ", "SB", "MF", "KP",
+        "KN", "MP", "GD", "LI", "FI", "AU", "BL", "IQ", "UM", "LV",
+        "PL", "TH", "PY", "UA", "JP", "PT", "ST", "WF", "SX", "CA",
+        "WS", "CC", "GM", "EU", "MC", "GH", "PK", "BH", "LT", "SK",
+        "QA", "AW", "CF", "SO", "KM", "CI", "AE", "PA", "KG", "GY",
+        "ES", "TM", "SI", "XD", "DK", "DM", "FK", "FJ", "LC", "VA",
+        "GG", "GR", "IR", "BI", "NA", "KW", "RW", "SG", "TL", "TO",
+        "AT", "SR", "AO", "BW", "EG", "BR", "BN", "PF", "BG", "MX",
+        "PG", "BF", "RU", "HU", "IN", "MT", "NC", "NL", "VU", "MW",
+        "GB", "MA", "PW", "IS", "FM", "VC", "VE", "VG", "CH", "RO",
+        "AG", "MY", "KH", "SL", "TV", "LS", "BS", "AZ", "OM", "YT",
+        "DZ", "NE", "TJ", "AR", "BJ", "HT", "BB", "LA", "BO", "NR",
+        "XA", "AD", "IO", "CX", "JO", "MS", "MG", "TG", "BZ", "IL",
+        "MN", "MZ", "BQ", "SE", "ID", "SM", "AM", "UG", "BM", "KZ",
+        "SN", "UY", "KR", "CS", "AN", "CG", "BY", "PS", "LK", "HK",
+        "GU", "MD", "CN", "ET", "ZW", "RE", "GA", "KI", "EH", "CR",
+        "MU", "PH", "PN", "PR", "SH", "ZM", "GT", "CZ", "JE", "VI",
+        "DE", "MR", "CD", "NZ", "GW", "NU", "HM", "BT", "CU", "NO",
+        "PE"])).contains(stdnum.part(number, 0, 2i64)))) {
+        fail .InvalidComponent
+    }
+    if stdnum.isin.calc_check_digit(stdnum.part(number, 0, -1i64))? != stdnum.at(number, -1i64)? {
+        fail .InvalidChecksum
+    }
+    return number
+}
+
+/// Generate an ISIN from a national security identifier.
+pub fn from_natid(arg_country_code: str, input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.concat(std.text.upper(arg_country_code), stdnum.pad(stdnum.isin.compact(input)?, 9i64, "0"))
+    return stdnum.concat(number, stdnum.isin.calc_check_digit(number)?)
+}
+
+/// Check if the number provided is valid.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

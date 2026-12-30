@@ -1,0 +1,32 @@
+// Adapted from python-stdnum 2.2, sm/coe.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2008-2011 Cédric Krier
+// Copyright (C) 2008-2011 B2CK
+// Copyright (C) 2015 Arthur de Jong
+
+namespace stdnum.sm.coe
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.strip(stdnum.clean(input, ".", 1024)?, "0", true, false)
+}
+
+/// Check if the number is a valid COE.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.sm.coe.compact(input)?
+    if (((stdnum.size(number) > 5i64)) || ((stdnum.size(number) == 0i64))) {
+        fail .InvalidLength
+    }
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if (((stdnum.size(number) < 3i64)) && ((!(stdnum.numbers([2i64, 4i64, 6i64, 7i64, 8i64, 9i64, 10i64, 11i64, 13i64, 16i64, 18i64, 19i64, 20i64, 21i64, 25i64, 26i64, 30i64, 32i64, 33i64, 35i64, 36i64, 37i64, 38i64, 39i64, 40i64, 42i64, 45i64, 47i64, 49i64, 51i64, 52i64, 55i64, 56i64, 57i64, 58i64, 59i64, 61i64, 62i64, 64i64, 65i64, 66i64, 67i64, 68i64, 69i64, 70i64, 71i64, 72i64, 73i64, 74i64, 75i64, 76i64, 79i64, 80i64, 81i64, 84i64, 85i64, 87i64, 88i64, 91i64, 92i64, 94i64, 95i64, 96i64, 97i64, 99i64])).contains(stdnum.decimal(number)?)))) {
+        fail .InvalidComponent
+    }
+    return number
+}
+
+/// Check if the number is a valid COE.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

@@ -1,0 +1,47 @@
+// Adapted from python-stdnum 2.2, id/nik.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2024 Arthur de Jong
+
+namespace stdnum.id.nik
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.clean(input, " -.", 1024)?
+}
+
+pub fn get_birth_date(input: str) -> str fails { stdnum.ValidationError } {
+    get_birth_date_with(input, 1920i64)?
+}
+
+pub fn get_birth_date_with(input: str, arg_minyear: i64) -> str fails { stdnum.ValidationError } {
+    let n = compact(input)?
+    let y = stdnum.decimal(stdnum.part(n, 10, 10 + 2))?
+    let m = stdnum.decimal(stdnum.part(n, 8, 10))?
+    let d = stdnum.decimal(stdnum.part(n, 6, 6 + 2))? % 40
+    return stdnum.calendar(1900 + y, m, d) ?? stdnum.calendar(2000 + y, m, d)?
+}
+
+pub fn _check_registration_place(input: str) -> Map<str, str> fails { stdnum.ValidationError } {
+    let props = stdnum.numdb.lookup("id/loc", stdnum.part(input, 0, 4))
+    if props.is_empty() { fail .InvalidComponent }
+    return props
+}
+
+/// Check if the number is a valid Indonesian NIK.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.id.nik.compact(input)?
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if stdnum.size(number) != 16i64 {
+        fail .InvalidLength
+    }
+    let _ = stdnum.id.nik.get_birth_date(number)?
+    let _ = stdnum.id.nik._check_registration_place(number)?
+    return number
+}
+
+/// Check if the number is a valid Indonesian NIK.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

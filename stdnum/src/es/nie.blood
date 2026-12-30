@@ -1,0 +1,35 @@
+// Adapted from python-stdnum 2.2, es/nie.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2012-2017 Arthur de Jong
+
+namespace stdnum.es.nie
+
+/// Calculate the check digit.
+pub fn calc_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.concat(std.text.show(stdnum.index("XYZ", stdnum.at(input, 0i64)?)?), stdnum.part(input, 1i64, std.i64.MAX))
+    return stdnum.es.dni.calc_check_digit(number)?
+}
+
+/// Check if the number provided is a valid NIE.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.es.dni.compact(input)?
+    if (!(stdnum.isdigits(stdnum.part(number, 1i64, -1i64))) || ((!("XYZ").contains(stdnum.part(number, 0, 1i64))))) {
+        fail .InvalidFormat
+    }
+    if stdnum.size(number) != 9i64 {
+        fail .InvalidLength
+    }
+    if stdnum.es.nie.calc_check_digit(stdnum.part(number, 0, -1i64))? != stdnum.at(number, -1i64)? {
+        fail .InvalidChecksum
+    }
+    return number
+}
+
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.es.dni.compact(input)?
+}
+
+/// Check if the number provided is a valid NIE.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

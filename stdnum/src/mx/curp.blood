@@ -1,0 +1,96 @@
+// Adapted from python-stdnum 2.2, mx/curp.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2019-2025 Arthur de Jong
+
+namespace stdnum.mx.curp
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return std.text.upper(stdnum.clean(input, "-_ ", 1024)?)
+}
+
+pub fn get_birth_date(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.mx.curp.compact(input)?
+    let year: i64 = stdnum.decimal(stdnum.part(number, 4i64, 6i64))?
+    let month: i64 = stdnum.decimal(stdnum.part(number, 6i64, 8i64))?
+    let day: i64 = stdnum.decimal(stdnum.part(number, 8i64, 10i64))?
+    if stdnum.isdigits(stdnum.at(number, 16i64)?) {
+        year = (year + 1900i64)
+    } else {
+        year = (year + 2000i64)
+    }
+    return stdnum.calendar(year, month, day)?
+}
+
+/// Get the gender (M/F) from the person's CURP.
+pub fn get_gender(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.mx.curp.compact(input)?
+    if stdnum.at(number, 10i64)? == "H" {
+        return "M"
+    } else {
+        if stdnum.at(number, 10i64)? == "M" {
+            return "F"
+        } else {
+            fail .InvalidComponent
+        }
+    }
+}
+
+/// Calculate the check digit.
+pub fn calc_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    let acc1: i64 = 0
+    let seq3: str = stdnum.part(input, 0, 17i64)
+    for idx2 in 0..stdnum.size(seq3).to_u64() {
+        acc1 += (stdnum.index("0123456789ABCDEFGHIJKLMN&OPQRSTUVWXYZ", stdnum.at(seq3, idx2.to_i64())?)? * (18i64 - (idx2.to_i64() + 0i64)))
+    }
+    let check: i64 = acc1
+    return std.text.show(stdnum.modulo((10i64 - stdnum.modulo(check, 10i64)), 10i64))
+}
+
+/// Check if the number is a valid CURP.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    validate_with(input, true)?
+}
+
+pub fn validate_with(input: str, arg_validate_check_digits: bool) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.mx.curp.compact(input)?
+    if stdnum.size(number) != 18i64 {
+        fail .InvalidLength
+    }
+    if stdnum.captures(r"^[A-Z]{4}[0-9]{6}[A-Z]{6}[0-9A-Z][0-9]$", number).is_empty() {
+        fail .InvalidFormat
+    }
+    if (((stdnum.words(["LOCO", "ROBA", "POPO", "MEAS", "KAKA", "COJO", "MOKO", "MULO", "CAKA", "LOKA",
+        "FALO", "CULO", "FETO", "MEON", "NACO", "GUEY", "VACA", "TETA", "ROBO", "VUEI",
+        "CAGA", "BUEI", "KULO", "COJE", "QULO", "LOCA", "WUEI", "COJI", "KACA", "MIAR",
+        "CACA", "BACA", "NACA", "JOTO", "CAGO", "RUIN", "GETA", "BUEY", "MION", "LOKO",
+        "MAMO", "KOLA", "VAGA", "COGE", "PEDO", "PUTA", "KOJA", "COGI", "KOGI", "GUEI",
+        "ROBE", "MEAR", "COJA", "VUEY", "PIPI", "LILO", "VAGO", "WUEY", "SENO", "COLA",
+        "KAGO", "PUTO", "VAKA", "RATA", "CAKO", "JETA", "MOCO", "PENE", "KOJE", "MAME",
+        "KAGA", "KAKO", "KOGE", "PEDA", "PITO", "KOJI", "KOJO", "BAKA", "MULA", "CACO",
+        "KACO"])).contains(stdnum.part(number, 0, 4i64)))) {
+        fail .InvalidComponent
+    }
+    let _ = stdnum.mx.curp.get_birth_date(number)?
+    let _ = stdnum.mx.curp.get_gender(number)?
+    if ((!(stdnum.words(["MS", "NT", "BC", "MN", "GR", "TL", "AS", "CS", "SR", "QT",
+        "QR", "DF", "NL", "DG", "YN", "PL", "JC", "CL", "GT", "CH",
+        "CC", "SP", "SL", "MC", "CM", "TS", "BS", "OC", "VZ", "ZS",
+        "NE", "TC", "HG"])).contains(stdnum.part(number, 11i64, 13i64)))) {
+        fail .InvalidComponent
+    }
+    if (arg_validate_check_digits && ((stdnum.at(number, -1i64)? != stdnum.mx.curp.calc_check_digit(number)?))) {
+        fail .InvalidChecksum
+    }
+    return number
+}
+
+/// Check if the number provided is a valid CURP.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}
+
+pub fn is_valid_with(input: str, arg_validate_check_digits: bool) -> bool {
+    let n = validate_with(input, arg_validate_check_digits) ?? { return false }
+    !n.is_empty()
+}

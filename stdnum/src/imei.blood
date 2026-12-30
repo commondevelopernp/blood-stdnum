@@ -1,0 +1,65 @@
+// Adapted from python-stdnum 2.2, imei.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2010-2015 Arthur de Jong
+
+namespace stdnum.imei
+
+/// Convert the IMEI number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return std.text.upper(stdnum.clean(input, " -", 1024)?)
+}
+
+/// Check if the number provided is a valid IMEI (or IMEISV) number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.imei.compact(input)?
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if stdnum.size(number) == 15i64 {
+        let _ = stdnum.luhn.validate(number)?
+    } else {
+        if ((!(stdnum.numbers([14i64, 16i64])).contains(stdnum.size(number)))) {
+            fail .InvalidLength
+        }
+    }
+    return number
+}
+
+/// Check the passed number and return 'IMEI', 'IMEISV' or None (for invalid) for checking the type
+/// of number passed.
+pub fn imei_type(input: str) -> str fails { stdnum.ValidationError } {
+    let n = validate(input) ?? { return "" }
+    return if n.len() == 14 || n.len() == 15 { "IMEI" } else { "IMEISV" }
+}
+
+/// Split the number into a Type Allocation Code (TAC), serial number and either the checksum (for
+/// IMEI) or the software version number (for IMEISV).
+pub fn split(input: str) -> Vec<str> fails { stdnum.ValidationError } {
+    let number: str = stdnum.imei.compact(input)?
+    return stdnum.words([stdnum.part(number, 0, 8i64), stdnum.part(number, 8i64, 14i64), stdnum.part(number, 14i64, std.i64.MAX)])
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    format_with(input, "-", false)?
+}
+
+pub fn format_with(input: str, arg_separator: str, arg_add_check_digit: bool) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.imei.compact(input)?
+    if (((stdnum.size(number) == 14i64)) && arg_add_check_digit) {
+        number = stdnum.concat(number, stdnum.luhn.calc_check_digit(number)?)
+    }
+    let parts: Vec<str> = stdnum.words([stdnum.part(number, 0, 2i64), stdnum.part(number, 2i64, 8i64), stdnum.part(number, 8i64, 14i64), stdnum.part(number, 14i64, std.i64.MAX)])
+    let acc1: Vec<str> = []
+    let seq3: Vec<str> = parts
+    for idx2 in 0..seq3.len() {
+        if !(!(seq3[idx2]).is_empty()) { continue }
+        acc1.push(seq3[idx2].clone())
+    }
+    return std.text.join(acc1, arg_separator)
+}
+
+/// Check if the number provided is a valid IMEI (or IMEISV) number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

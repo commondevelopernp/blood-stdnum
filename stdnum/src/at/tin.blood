@@ -1,0 +1,86 @@
+// Adapted from python-stdnum 2.2, at/tin.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2017 Holvi Payment Services Oy
+// Copyright (C) 2018 Arthur de Jong
+
+namespace stdnum.at.tin
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.clean(input, " -./,", 1024)?
+}
+
+pub fn _min_fa(arg_office: str) -> str fails { stdnum.ValidationError } {
+    let acc1: Vec<str> = []
+    let seq3: str = std.text.lower(arg_office)
+    for idx2 in 0..stdnum.size(seq3).to_u64() {
+        if !(((("bcdefghijklmnopqrstvwxyz").contains(stdnum.at(seq3, idx2.to_i64())?)))) { continue }
+        acc1.push(stdnum.at(seq3, idx2.to_i64())?)
+    }
+    return std.text.join(acc1, "")
+}
+
+/// Calculate the check digit.
+pub fn calc_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.at.tin.compact(input)?
+    let acc1: i64 = 0
+    let seq3: str = stdnum.part(number, 0, 8i64)
+    for idx2 in 0..stdnum.size(seq3).to_u64() {
+        acc1 += (if (stdnum.modulo((idx2.to_i64() + 0i64), 2i64) != 0) { stdnum.decimal(stdnum.at("0246813579", stdnum.decimal(stdnum.at(seq3, idx2.to_i64())?)?)?)? } else { stdnum.decimal(stdnum.at(seq3, idx2.to_i64())?)? })
+    }
+    let v_s: i64 = acc1
+    return std.text.show(stdnum.modulo((10i64 - v_s), 10i64))
+}
+
+pub fn info(input: str) -> Map<str, str> fails { stdnum.ValidationError } {
+    let props = stdnum.numdb.lookup("at/fa", stdnum.part(compact(input)?, 0, 2))
+    return props
+}
+
+/// Check if the number is a valid tax identification number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    validate_with(input, "")?
+}
+
+pub fn validate_with(input: str, arg_office: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.at.tin.compact(input)?
+    if stdnum.size(number) != 9i64 {
+        fail .InvalidLength
+    }
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if stdnum.at.tin.calc_check_digit(number)? != stdnum.at(number, -1i64)? {
+        fail .InvalidChecksum
+    }
+    let v_i: Map<str, str> = stdnum.at.tin.info(number)?
+    if !(!v_i.is_empty()) {
+        fail .InvalidComponent
+    }
+    if (!arg_office.is_empty() && ((stdnum.at.tin._min_fa((v_i.lookup("office") ?? ""))? != stdnum.at.tin._min_fa(arg_office)?))) {
+        fail .InvalidComponent
+    }
+    return number
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.at.tin.compact(input)?
+    return std.text.join([
+        stdnum.part(number, 0, 2i64),
+        "-",
+        stdnum.part(number, 2i64, 5i64),
+        "/",
+        stdnum.part(number, 5i64, std.i64.MAX),
+    ], "")
+}
+
+/// Check if the number is a valid tax identification number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}
+
+pub fn is_valid_with(input: str, arg_office: str) -> bool {
+    let n = validate_with(input, arg_office) ?? { return false }
+    !n.is_empty()
+}

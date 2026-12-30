@@ -1,0 +1,141 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 6 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  revisions:
+    name: Seleccionar commits
+    if: github.event.deleted != true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      commits: ${{ steps.plan.outputs.commits }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: plan
+        name: Incluir commits intermedios y la integración de cada PR
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          target=$(git rev-parse HEAD)
+          case "$GITHUB_EVENT_NAME" in
+            pull_request) range="$BASE..$target" ;;
+            push)
+              if [[ "$BEFORE" != 0000000000000000000000000000000000000000 ]]; then
+                range="$BEFORE..$target"
+              elif [[ "$GITHUB_REF_NAME" == "$DEFAULT_BRANCH" ]]; then
+                range="$target"
+              else
+                base=$(git rev-parse --verify "refs/remotes/origin/$DEFAULT_BRANCH")
+                range="$base..$target"
+              fi ;;
+            *) range="$target^!" ;;
+          esac
+          git rev-list --reverse --topo-order "$range" > "$RUNNER_TEMP/revisions"
+          if [[ ! -s "$RUNNER_TEMP/revisions" ]]; then
+            echo "$target" > "$RUNNER_TEMP/revisions"
+          fi
+          commits=$(jq -Rsc 'split("\n") | map(select(length > 0))' "$RUNNER_TEMP/revisions")
+          echo "commits=$commits" >> "$GITHUB_OUTPUT"
+
+  test:
+    name: Blood · ${{ matrix.commit }}
+    needs: revisions
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        commit: ${{ fromJSON(needs.revisions.outputs.commits) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ matrix.commit }}
+          persist-credentials: false
+      - name: Instalar Blood 0.0.28 y verificar SHA-256
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 --silent --show-error \
+            https://github.com/anomalyco/blood/releases/download/v0.0.28/blood-0.0.28-linux-x86_64.tar.gz -o blood.tar.gz
+          echo '6722f48ec0407017595c0539682077132385607710f1657e3766884a6483365b  blood.tar.gz' | sha256sum --check
+          mkdir toolchain
+          tar -xzf blood.tar.gz -C toolchain
+          chmod +x toolchain/blood
+          ./toolchain/blood --version
+          echo "$RUNNER_TEMP/toolchain" >> "$GITHUB_PATH"
+          clang --version
+      - name: Verificar dependencias y tipos
+        run: |
+          cmp package.lock stdnum/package.lock
+          blood pkg fetch
+          git diff --exit-code -- package.lock stdnum/package.lock
+          blood --frozen check
+          blood --frozen lint
+      - name: Ejecutar las pruebas nativas y el ejemplo
+        run: |
+          blood --frozen test --engine native
+          blood --frozen run --dev consumer.main
+      - name: Descargar la referencia de python-stdnum
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: arthurdejong/python-stdnum
+          ref: 5d4a10ac3b3af81ebb4c30081f78073fc5b1f349
+          path: .reference
+          persist-credentials: false
+      - name: Comparar resultados y errores con Python
+        run: python3 tools/compare.py .reference
+
+  security:
+    name: Seguridad · ${{ matrix.commit }}
+    needs: revisions
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        commit: ${{ fromJSON(needs.revisions.outputs.commits) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ matrix.commit }}
+          persist-credentials: false
+      - name: Verificar herramientas de análisis
+        working-directory: ${{ runner.temp }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz -o trivy.tar.gz
+          curl -fsSL --retry 3 https://github.com/zizmorcore/zizmor/releases/download/v1.34.0/zizmor-x86_64-unknown-linux-gnu.tar.gz -o zizmor.tar.gz
+          echo 'c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  trivy.tar.gz' | sha256sum --check
+          echo '00033f081cb32597a3b65c1eb127d463fa2ea3a568ff3f0c0a0b7eeb4c0fed50  zizmor.tar.gz' | sha256sum --check
+          tar -xzf trivy.tar.gz trivy
+          tar -xzf zizmor.tar.gz
+          ./trivy --version
+          ./zizmor --version
+      - name: Revisar los flujos de GitHub Actions
+        run: '"$RUNNER_TEMP/zizmor" --offline --min-severity medium .github/workflows'
+      - name: Buscar secretos, vulnerabilidades y errores de configuración
+        if: '!cancelled()'
+        run: |
+          "$RUNNER_TEMP/trivy" fs --scanners vuln,secret,misconfig \
+            --skip-dirs .git --severity HIGH,CRITICAL --exit-code 1 --no-progress .

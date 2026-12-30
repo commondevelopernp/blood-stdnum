@@ -1,0 +1,59 @@
+// Adapted from python-stdnum 2.2, es/ccc.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2016 David García Garzón
+// Copyright (C) 2016 Arthur de Jong
+
+namespace stdnum.es.ccc
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return std.text.upper(stdnum.clean(input, " -", 1024)?)
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.es.ccc.compact(input)?
+    return std.text.join(stdnum.words([stdnum.part(number, 0i64, 4i64), stdnum.part(number, 4i64, 8i64), stdnum.part(number, 8i64, 10i64), stdnum.part(number, 10i64, 15i64), stdnum.part(number, 15i64, 20i64)]), " ")
+}
+
+pub fn _calc_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    let acc1: i64 = 0
+    let seq3: str = input.clone()
+    for idx2 in 0..stdnum.size(seq3).to_u64() {
+        acc1 += (stdnum.decimal(stdnum.at(seq3, idx2.to_i64())?)? * stdnum.power(2i64, (idx2.to_i64() + 0i64))?)
+    }
+    let check: i64 = stdnum.modulo(acc1, 11i64)
+    return std.text.show((if ((check < 2i64)) { check } else { (11i64 - check) }))
+}
+
+/// Calculate the check digits for the number.
+pub fn calc_check_digits(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.es.ccc.compact(input)?
+    return stdnum.concat(stdnum.es.ccc._calc_check_digit(stdnum.concat("00", stdnum.part(number, 0, 8i64)))?, stdnum.es.ccc._calc_check_digit(stdnum.part(number, 10i64, std.i64.MAX))?)
+}
+
+/// Check if the number provided is a valid CCC.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.es.ccc.compact(input)?
+    if stdnum.size(number) != 20i64 {
+        fail .InvalidLength
+    }
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if stdnum.part(number, 8i64, 10i64) != stdnum.es.ccc.calc_check_digits(number)? {
+        fail .InvalidChecksum
+    }
+    return number
+}
+
+/// Convert the number to an IBAN.
+pub fn to_iban(input: str) -> str fails { stdnum.ValidationError } {
+    let v_separator: str = (if ((input.contains(" "))) { " " } else { "" })
+    return std.text.join(stdnum.words([stdnum.concat("ES", stdnum.iban.calc_check_digits(stdnum.concat("ES00", input))?), input.clone()]), v_separator)
+}
+
+/// Check if the number provided is a valid CCC.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

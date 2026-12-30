@@ -1,0 +1,63 @@
+// Adapted from python-stdnum 2.2, co/nit.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2008-2011 Cédric Krier
+// Copyright (C) 2008-2011 B2CK
+// Copyright (C) 2015 Arthur de Jong
+
+namespace stdnum.co.nit
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return std.text.upper(stdnum.clean(input, ".,- ", 1024)?)
+}
+
+/// Calculate the check digit.
+pub fn calc_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    let weights: Vec<i64> = stdnum.numbers([3i64, 7i64, 13i64, 17i64, 19i64, 23i64, 29i64, 37i64, 41i64, 43i64, 47i64, 53i64, 59i64, 67i64, 71i64])
+    let acc1: i64 = 0
+    let seq3: Vec<i64> = weights
+    let seq4: str = stdnum.stride(input, -1)
+    for idx2 in 0..std.num.min(seq3.len(), stdnum.size(seq4).to_u64()) {
+        acc1 += (seq3[idx2] * stdnum.decimal(stdnum.at(seq4, idx2.to_i64())?)?)
+    }
+    let v_s: i64 = stdnum.modulo(acc1, 11i64)
+    return stdnum.at("01987654321", v_s)?
+}
+
+/// Check if the number is a valid NIT.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.co.nit.compact(input)?
+    if !(((8i64 <= stdnum.size(number)) && (stdnum.size(number) <= 16i64))) {
+        fail .InvalidLength
+    }
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if stdnum.co.nit.calc_check_digit(stdnum.part(number, 0, -1i64))? != stdnum.at(number, -1i64)? {
+        fail .InvalidChecksum
+    }
+    return number
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    let n = compact(input)?
+    let length = stdnum.size(n) - 1
+    let out = ""
+    let i: i64 = 0
+    while i < length {
+        if i > 0 && (length - i) % 3 == 0 { out.push(".") }
+        out.push(stdnum.at(n, i)?)
+        i += 1
+    }
+    return std.text.join([
+        out,
+        "-",
+        stdnum.at(n, -1)?,
+    ], "")
+}
+
+/// Check if the number is a valid NIT.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

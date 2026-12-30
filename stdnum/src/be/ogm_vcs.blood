@@ -1,0 +1,49 @@
+// Adapted from python-stdnum 2.2, be/ogm_vcs.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2025 Cédric Krier
+
+namespace stdnum.be.ogm_vcs
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.clean(input, " +/", 1024)?
+}
+
+/// Calculate the check digit that should be added.
+pub fn calc_check_digits(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.be.ogm_vcs.compact(input)?
+    return stdnum.pad(std.text.show((if (stdnum.remainder(stdnum.part(number, 0, 10i64), 97i64)? != 0) { stdnum.remainder(stdnum.part(number, 0, 10i64), 97i64)? } else { 97i64 })), 2, "0")
+}
+
+/// Check if the number is a valid OGM-VCS.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.be.ogm_vcs.compact(input)?
+    if (!(stdnum.isdigits(number)) || ((stdnum.size(stdnum.strip(number, "0", true, false)) <= 0i64))) {
+        fail .InvalidFormat
+    }
+    if stdnum.size(number) != 12i64 {
+        fail .InvalidLength
+    }
+    if stdnum.be.ogm_vcs.calc_check_digits(number)? != stdnum.part(number, -2i64, std.i64.MAX) {
+        fail .InvalidChecksum
+    }
+    return number
+}
+
+/// Format the number provided for output.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.be.ogm_vcs.compact(input)?
+    number = stdnum.pad(number, 12i64, "0")
+    return std.text.join([
+        stdnum.part(number, 0, 3i64),
+        "/",
+        stdnum.part(number, 3i64, 7i64),
+        "/",
+        stdnum.part(number, 7i64, std.i64.MAX),
+    ], "")
+}
+
+/// Check if the number is a valid VAT number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

@@ -1,0 +1,109 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Examples and reference outputs from python-stdnum 2.2. See NOTICE.md.
+namespace stdnum.tests
+
+test "reference damm" {
+    assert stdnum.damm.validate("5724")? == "5724"
+    assert stdnum.damm.is_valid("5724")
+    assert !stdnum.damm.is_valid("572")
+    assert stdnum.damm.checksum("5724")? == 0
+    assert stdnum.damm.calc_check_digit("572")? == "4"
+}
+
+test "reference de.handelsregisternummer" {
+    assert stdnum.de.handelsregisternummer.validate("Aachen HRA 11223")? == "Aachen HRA 11223"
+    assert stdnum.de.handelsregisternummer.is_valid("Aachen HRA 11223")
+    assert !stdnum.de.handelsregisternummer.is_valid("Aachen HRC 44123")
+    assert stdnum.de.handelsregisternummer.compact("Aachen HRA 11223")? == "Aachen HRA 11223"
+}
+
+test "reference de.idnr" {
+    assert stdnum.de.idnr.validate("36 574 261 809")? == "36574261809"
+    assert stdnum.de.idnr.is_valid("36 574 261 809")
+    assert !stdnum.de.idnr.is_valid("36574261890")
+    assert stdnum.de.idnr.compact("36 574 261 809")? == "36574261809"
+    assert stdnum.de.idnr.format("36 574 261 809")? == "36 574 261 809"
+}
+
+test "reference de.leitweg" {
+    assert stdnum.de.leitweg.validate("991-03730-19")? == "991-03730-19"
+    assert stdnum.de.leitweg.is_valid("991-03730-19")
+    assert !stdnum.de.leitweg.is_valid("1-03730-19")
+    assert stdnum.de.leitweg.compact("991-03730-19")? == "991-03730-19"
+}
+
+test "reference de.stnr" {
+    assert stdnum.de.stnr.validate(" 181/815/0815 5")? == "18181508155"
+    assert stdnum.de.stnr.is_valid(" 181/815/0815 5")
+    assert !stdnum.de.stnr.is_valid("4151181508156")
+    assert stdnum.de.stnr.compact(" 181/815/0815 5")? == "18181508155"
+    assert stdnum.de.stnr.to_regional_number("4151081508156")? == "15181508156"
+    assert stdnum.de.stnr.format(" 181/815/0815 5")? == "181/815/08155"
+}
+
+test "reference de.vat" {
+    assert stdnum.de.vat.validate("DE 136,695 976")? == "136695976"
+    assert stdnum.de.vat.is_valid("DE 136,695 976")
+    assert !stdnum.de.vat.is_valid("136695978")
+    assert stdnum.de.vat.compact("DE 136,695 976")? == "136695976"
+}
+
+test "reference de.wkn" {
+    assert stdnum.de.wkn.validate("A0MNRK")? == "A0MNRK"
+    assert stdnum.de.wkn.is_valid("A0MNRK")
+    assert !stdnum.de.wkn.is_valid("AOMNRK")
+    assert stdnum.de.wkn.compact("A0MNRK")? == "A0MNRK"
+    assert stdnum.de.wkn.to_isin("A0MNRK")? == "DE000A0MNRK9"
+}
+
+test "reference dk.cpr" {
+    provide { std.sys.Clock.Live } {
+        assert stdnum.dk.cpr.validate("211062-5629")? == "2110625629"
+        assert stdnum.dk.cpr.is_valid("211062-5629")
+        assert !stdnum.dk.cpr.is_valid("511062-5629")
+        assert stdnum.dk.cpr.compact("211062-5629")? == "2110625629"
+        assert stdnum.dk.cpr.checksum("2110625629")? == 0
+        assert stdnum.dk.cpr.get_birth_date("211062-5629")? == "1862-10-21"
+        assert stdnum.dk.cpr.format("211062-5629")? == "211062-5629"
+    }
+}
+
+test "reference dk.cvr" {
+    assert stdnum.dk.cvr.validate("DK 13585628")? == "13585628"
+    assert stdnum.dk.cvr.is_valid("DK 13585628")
+    assert !stdnum.dk.cvr.is_valid("DK 13585627")
+    assert stdnum.dk.cvr.compact("DK 13585628")? == "13585628"
+    assert stdnum.dk.cvr.checksum("13585628")? == 0
+}
+
+test "reference do.cedula" {
+    assert stdnum.r#do.cedula.validate("00113918205")? == "00113918205"
+    assert stdnum.r#do.cedula.is_valid("00113918205")
+    assert !stdnum.r#do.cedula.is_valid("00113918204")
+    assert stdnum.r#do.cedula.compact("00113918205")? == "00113918205"
+    assert stdnum.r#do.cedula.format("00113918205")? == "001-1391820-5"
+}
+
+test "reference do.ncf" {
+    assert stdnum.r#do.ncf.validate("E310000000005")? == "E310000000005"
+    assert stdnum.r#do.ncf.is_valid("E310000000005")
+    assert !stdnum.r#do.ncf.is_valid("Z0100000005")
+    assert stdnum.r#do.ncf.compact("E310000000005")? == "E310000000005"
+}
+
+test "reference do.rnc" {
+    assert stdnum.r#do.rnc.validate("1-01-85004-3")? == "101850043"
+    assert stdnum.r#do.rnc.is_valid("1-01-85004-3")
+    assert !stdnum.r#do.rnc.is_valid("1018A0043")
+    assert stdnum.r#do.rnc.compact("1-01-85004-3")? == "101850043"
+    assert stdnum.r#do.rnc.calc_check_digit("10185004")? == "3"
+    assert stdnum.r#do.rnc.format("1-01-85004-3")? == "1-01-85004-3"
+}
+
+test "reference dz.nif" {
+    assert stdnum.dz.nif.validate("416001000000007")? == "416001000000007"
+    assert stdnum.dz.nif.is_valid("416001000000007")
+    assert !stdnum.dz.nif.is_valid("12345")
+    assert stdnum.dz.nif.compact("416001000000007")? == "416001000000007"
+    assert stdnum.dz.nif.format("416001000000007")? == "416001000000007"
+}

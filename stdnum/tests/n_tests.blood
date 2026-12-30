@@ -1,0 +1,113 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Examples and reference outputs from python-stdnum 2.2. See NOTICE.md.
+namespace stdnum.tests
+
+test "reference nl.brin" {
+    assert stdnum.nl.brin.validate("05 KO")? == "05KO"
+    assert stdnum.nl.brin.is_valid("05 KO")
+    assert !stdnum.nl.brin.is_valid("12KB1")
+    assert stdnum.nl.brin.compact("05 KO")? == "05KO"
+}
+
+test "reference nl.bsn" {
+    assert stdnum.nl.bsn.validate("1112.22.333")? == "111222333"
+    assert stdnum.nl.bsn.is_valid("1112.22.333")
+    assert !stdnum.nl.bsn.is_valid("1112.52.333")
+    assert stdnum.nl.bsn.compact("1112.22.333")? == "111222333"
+    assert stdnum.nl.bsn.checksum("111222333")? == 0
+    assert stdnum.nl.bsn.format("1112.22.333")? == "1112.22.333"
+}
+
+test "reference nl.btw" {
+    assert stdnum.nl.btw.validate("004495445B01")? == "004495445B01"
+    assert stdnum.nl.btw.is_valid("004495445B01")
+    assert !stdnum.nl.btw.is_valid("123456789B90")
+    assert stdnum.nl.btw.compact("004495445B01")? == "004495445B01"
+}
+
+test "reference nl.identiteitskaartnummer" {
+    assert stdnum.nl.identiteitskaartnummer.validate("EM0000000")? == "EM0000000"
+    assert stdnum.nl.identiteitskaartnummer.is_valid("EM0000000")
+    assert !stdnum.nl.identiteitskaartnummer.is_valid("XR1001R")
+    assert stdnum.nl.identiteitskaartnummer.compact("EM0000000")? == "EM0000000"
+}
+
+test "reference nl.onderwijsnummer" {
+    assert stdnum.nl.onderwijsnummer.validate("1012.22.331")? == "101222331"
+    assert stdnum.nl.onderwijsnummer.is_valid("1012.22.331")
+    assert !stdnum.nl.onderwijsnummer.is_valid("100252333")
+    assert stdnum.nl.onderwijsnummer.compact("1012.22.331")? == "101222331"
+}
+
+test "reference nl.postcode" {
+    assert stdnum.nl.postcode.validate("2601 DC")? == "2601 DC"
+    assert stdnum.nl.postcode.is_valid("2601 DC")
+    assert !stdnum.nl.postcode.is_valid("26112 ET")
+    assert stdnum.nl.postcode.compact("2601 DC")? == "2601DC"
+}
+
+test "reference no.fodselsnummer" {
+    provide { std.sys.Clock.Live } {
+        assert stdnum.no.fodselsnummer.validate("151086 95088")? == "15108695088"
+        assert stdnum.no.fodselsnummer.is_valid("151086 95088")
+        assert !stdnum.no.fodselsnummer.is_valid("15108695077")
+        assert stdnum.no.fodselsnummer.compact("151086 95088")? == "15108695088"
+        assert stdnum.no.fodselsnummer.calc_check_digit1("26111593816")? == "1"
+        assert stdnum.no.fodselsnummer.calc_check_digit2("26111593816")? == "6"
+        assert stdnum.no.fodselsnummer.get_gender("151086 95088")? == "F"
+        assert stdnum.no.fodselsnummer.get_birth_date("151086 95088")? == "1986-10-15"
+        assert stdnum.no.fodselsnummer.format("151086 95088")? == "151086 95088"
+    }
+}
+
+test "reference no.iban" {
+    assert stdnum.no.iban.validate("NO93 8601 1117 947")? == "NO9386011117947"
+    assert stdnum.no.iban.is_valid("NO93 8601 1117 947")
+    assert !stdnum.no.iban.is_valid("GR1601101050000010547023795")
+    assert stdnum.no.iban.to_kontonr("NO93 8601 1117 947")? == "86011117947"
+    assert stdnum.no.iban.compact("NO93 8601 1117 947")? == "NO9386011117947"
+    assert stdnum.no.iban.format("NO93 8601 1117 947")? == "NO93 8601 1117 947"
+}
+
+test "reference no.kontonr" {
+    assert stdnum.no.kontonr.validate("8601 11 17947")? == "86011117947"
+    assert stdnum.no.kontonr.is_valid("8601 11 17947")
+    assert !stdnum.no.kontonr.is_valid("8601 11 17949")
+    assert stdnum.no.kontonr.compact("8601 11 17947")? == "86011117947"
+    assert stdnum.no.kontonr.to_iban("8601 11 17947")? == "NO93 8601 11 17947"
+    assert stdnum.no.kontonr.format("8601 11 17947")? == "8601.11.17947"
+}
+
+test "reference no.mva" {
+    assert stdnum.no.mva.validate("NO 995 525 828 MVA")? == "995525828MVA"
+    assert stdnum.no.mva.is_valid("NO 995 525 828 MVA")
+    assert !stdnum.no.mva.is_valid("NO 995 525 829 MVA")
+    assert stdnum.no.mva.compact("NO 995 525 828 MVA")? == "995525828MVA"
+    assert stdnum.no.mva.format("NO 995 525 828 MVA")? == "NO 995 525 828 MVA"
+}
+
+test "reference no.orgnr" {
+    assert stdnum.no.orgnr.validate("988 077 917")? == "988077917"
+    assert stdnum.no.orgnr.is_valid("988 077 917")
+    assert !stdnum.no.orgnr.is_valid("988 077 918")
+    assert stdnum.no.orgnr.compact("988 077 917")? == "988077917"
+    assert stdnum.no.orgnr.checksum("988077917")? == 0
+    assert stdnum.no.orgnr.format("988 077 917")? == "988 077 917"
+}
+
+test "reference nz.bankaccount" {
+    assert stdnum.nz.bankaccount.validate("01-0242-0100194-00")? == "0102420100194000"
+    assert stdnum.nz.bankaccount.is_valid("01-0242-0100194-00")
+    assert !stdnum.nz.bankaccount.is_valid("01-0242-0100195-00")
+    assert stdnum.nz.bankaccount.compact("01-0242-0100194-00")? == "0102420100194000"
+    assert stdnum.nz.bankaccount.format("01-0242-0100194-00")? == "01-0242-0100194-000"
+}
+
+test "reference nz.ird" {
+    assert stdnum.nz.ird.validate("4909185-0")? == "49091850"
+    assert stdnum.nz.ird.is_valid("4909185-0")
+    assert !stdnum.nz.ird.is_valid("136410133")
+    assert stdnum.nz.ird.compact("4909185-0")? == "49091850"
+    assert stdnum.nz.ird.calc_check_digit("4909185")? == "0"
+    assert stdnum.nz.ird.format("4909185-0")? == "49-091-850"
+}

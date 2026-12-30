@@ -1,0 +1,84 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Examples and reference outputs from python-stdnum 2.2. See NOTICE.md.
+namespace stdnum.tests
+
+test "reference pe.cui" {
+    assert stdnum.pe.cui.validate("10117410")? == "10117410"
+    assert stdnum.pe.cui.is_valid("10117410")
+    assert !stdnum.pe.cui.is_valid("10117410-3")
+    assert stdnum.pe.cui.compact("10117410")? == "10117410"
+    assert stdnum.pe.cui.calc_check_digits("101174")? == "5J"
+    assert stdnum.pe.cui.to_ruc("10117410")? == "10101174102"
+}
+
+test "reference pe.ruc" {
+    assert stdnum.pe.ruc.validate("20512333797")? == "20512333797"
+    assert stdnum.pe.ruc.is_valid("20512333797")
+    assert !stdnum.pe.ruc.is_valid("20512333798")
+    assert stdnum.pe.ruc.compact("20512333797")? == "20512333797"
+    assert stdnum.pe.ruc.calc_check_digit("2051233379")? == "7"
+    assert stdnum.pe.ruc.to_dni("10054148289")? == "05414828"
+}
+
+test "reference pk.cnic" {
+    assert stdnum.pk.cnic.validate("34201-0891231-8")? == "3420108912318"
+    assert stdnum.pk.cnic.is_valid("34201-0891231-8")
+    assert !stdnum.pk.cnic.is_valid("34201-0891231-0")
+    assert stdnum.pk.cnic.compact("34201-0891231-8")? == "3420108912318"
+    assert stdnum.pk.cnic.get_gender("34201-0891231-8")? == "F"
+    assert stdnum.pk.cnic.get_province("34201-0891231-8")? == "Punjab"
+    assert stdnum.pk.cnic.format("34201-0891231-8")? == "34201-0891231-8"
+}
+
+test "reference pl.nip" {
+    assert stdnum.pl.nip.validate("PL 8567346215")? == "8567346215"
+    assert stdnum.pl.nip.is_valid("PL 8567346215")
+    assert !stdnum.pl.nip.is_valid("PL 8567346216")
+    assert stdnum.pl.nip.compact("PL 8567346215")? == "8567346215"
+    assert stdnum.pl.nip.checksum("8567346215")? == 0
+    assert stdnum.pl.nip.format("PL 8567346215")? == "856-734-62-15"
+}
+
+test "reference pl.pesel" {
+    assert stdnum.pl.pesel.validate("44051401359")? == "44051401359"
+    assert stdnum.pl.pesel.is_valid("44051401359")
+    assert !stdnum.pl.pesel.is_valid("44051401358")
+    assert stdnum.pl.pesel.compact("44051401359")? == "44051401359"
+    assert stdnum.pl.pesel.get_birth_date("44051401359")? == "1944-05-14"
+    assert stdnum.pl.pesel.get_gender("44051401359")? == "M"
+    assert stdnum.pl.pesel.calc_check_digit("4405140135")? == "9"
+}
+
+test "reference pl.regon" {
+    assert stdnum.pl.regon.validate("192598184")? == "192598184"
+    assert stdnum.pl.regon.is_valid("192598184")
+    assert !stdnum.pl.regon.is_valid("192598183")
+    assert stdnum.pl.regon.compact("192598184")? == "192598184"
+    assert stdnum.pl.regon.calc_check_digit("19259818")? == "4"
+}
+
+test "reference pt.cc" {
+    assert stdnum.pt.cc.validate("00000000 0 ZZ4")? == "000000000ZZ4"
+    assert stdnum.pt.cc.is_valid("00000000 0 ZZ4")
+    assert !stdnum.pt.cc.is_valid("00000000 A ZZ4")
+    assert stdnum.pt.cc.compact("00000000 0 ZZ4")? == "000000000ZZ4"
+    assert stdnum.pt.cc.calc_check_digit("000000000ZZ")? == "4"
+    assert stdnum.pt.cc.format("00000000 0 ZZ4")? == "00000000 0 ZZ4"
+}
+
+test "reference pt.nif" {
+    assert stdnum.pt.nif.validate("PT 501 964 843")? == "501964843"
+    assert stdnum.pt.nif.is_valid("PT 501 964 843")
+    assert !stdnum.pt.nif.is_valid("PT 501 964 842")
+    assert stdnum.pt.nif.compact("PT 501 964 843")? == "501964843"
+    assert stdnum.pt.nif.calc_check_digit("50196484")? == "3"
+}
+
+test "reference py.ruc" {
+    assert stdnum.py.ruc.validate("80028061-0")? == "800280610"
+    assert stdnum.py.ruc.is_valid("80028061-0")
+    assert !stdnum.py.ruc.is_valid("800532492")
+    assert stdnum.py.ruc.compact("80028061-0")? == "800280610"
+    assert stdnum.py.ruc.calc_check_digit("80028061")? == "0"
+    assert stdnum.py.ruc.format("80028061-0")? == "80028061-0"
+}

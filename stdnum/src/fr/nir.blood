@@ -1,0 +1,58 @@
+// Adapted from python-stdnum 2.2, fr/nir.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2016 Dimitri Papadopoulos
+// Copyright (C) 2016-2017 Arthur de Jong
+
+namespace stdnum.fr.nir
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return std.text.upper(stdnum.clean(input, " .", 1024)?)
+}
+
+/// Calculate the check digits for the number.
+pub fn calc_check_digits(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = input.clone()
+    let v_department: str = stdnum.part(input, 5i64, 7i64)
+    if v_department == "2A" {
+        number = stdnum.concat(stdnum.concat(stdnum.part(input, 0, 5i64), "19"), stdnum.part(input, 7i64, std.i64.MAX))
+    } else {
+        if v_department == "2B" {
+            number = stdnum.concat(stdnum.concat(stdnum.part(number, 0, 5i64), "18"), stdnum.part(number, 7i64, std.i64.MAX))
+        }
+    }
+    return stdnum.pad(std.text.show((97i64 - stdnum.remainder(stdnum.part(number, 0, 13i64), 97i64)?)), 2, "0")
+}
+
+/// Check if the number provided is valid.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.fr.nir.compact(input)?
+    if (!(stdnum.isdigits(stdnum.part(number, 0, 5i64))) || !(stdnum.isdigits(stdnum.part(number, 7i64, std.i64.MAX)))) {
+        fail .InvalidFormat
+    }
+    if (!(stdnum.isdigits(stdnum.part(number, 5i64, 7i64))) && ((!(stdnum.words(["2A", "2B"])).contains(stdnum.part(number, 5i64, 7i64))))) {
+        fail .InvalidFormat
+    }
+    if stdnum.size(number) != 15i64 {
+        fail .InvalidLength
+    }
+    if stdnum.fr.nir.calc_check_digits(number)? != stdnum.part(number, 13i64, std.i64.MAX) {
+        fail .InvalidChecksum
+    }
+    return number
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    format_with(input, " ")?
+}
+
+pub fn format_with(input: str, arg_separator: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.fr.nir.compact(input)?
+    return std.text.join(stdnum.words([stdnum.part(number, 0, 1i64), stdnum.part(number, 1i64, 3i64), stdnum.part(number, 3i64, 5i64), stdnum.part(number, 5i64, 7i64), stdnum.part(number, 7i64, 10i64), stdnum.part(number, 10i64, 13i64), stdnum.part(number, 13i64, std.i64.MAX)]), arg_separator)
+}
+
+/// Check if the number provided is valid.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

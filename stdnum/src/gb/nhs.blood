@@ -1,0 +1,50 @@
+// Adapted from python-stdnum 2.2, gb/nhs.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2016-2017 Arthur de Jong
+
+namespace stdnum.gb.nhs
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.clean(input, " -", 1024)?
+}
+
+/// Calculate the checksum.
+pub fn checksum(input: str) -> i64 fails { stdnum.ValidationError } {
+    let acc1: i64 = 0
+    let seq3: str = stdnum.stride(input, -1)
+    for idx2 in 0..stdnum.size(seq3).to_u64() {
+        acc1 += ((idx2.to_i64() + 1i64) * stdnum.decimal(stdnum.at(seq3, idx2.to_i64())?)?)
+    }
+    return stdnum.modulo(acc1, 11i64)
+}
+
+/// Check if the number is valid.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.gb.nhs.compact(input)?
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if stdnum.size(number) != 10i64 {
+        fail .InvalidLength
+    }
+    if stdnum.gb.nhs.checksum(number)? != 0i64 {
+        fail .InvalidChecksum
+    }
+    return number
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    format_with(input, " ")?
+}
+
+pub fn format_with(input: str, arg_separator: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.gb.nhs.compact(input)?
+    return std.text.join(stdnum.words([stdnum.part(number, 0i64, 3i64), stdnum.part(number, 3i64, 6i64), stdnum.part(number, 6i64, std.i64.MAX)]), arg_separator)
+}
+
+/// Check if the number is valid.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

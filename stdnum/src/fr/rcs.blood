@@ -1,0 +1,53 @@
+// Adapted from python-stdnum 2.2, fr/rcs.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2025 Fabien Michel
+
+namespace stdnum.fr.rcs
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    let parts: Vec<str> = []
+    for token in stdnum.clean(input, "", 1024)?.replace("\t", " ").split(" ") {
+        if !token.is_empty() { parts.push(token.clone()) }
+    }
+    if parts.len() < 2 { fail .InvalidFormat }
+    let rest = std.text.join(parts.slice(2, parts.len()), "")
+    return std.text.join([parts[0].clone(), parts[1].clone(), stdnum.part(rest, 0, 1), stdnum.fr.siren.compact(stdnum.part(rest, 1, std.i64.MAX))?], " ")
+}
+
+/// Validate number is a valid French RCS number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.fr.rcs.compact(input)?
+    let v_match: Vec<str> = stdnum.captures(r"^ *(RCS|rcs) +(.*?) +([AB]) *((?:\d *){9})\b *$", number)
+    if !(!v_match.is_empty()) {
+        fail .InvalidFormat
+    }
+    let v_siren_number: str = stdnum.fr.siren.validate((v_match.get_cloned(4) ?? ""))?
+    v_siren_number = stdnum.fr.siren.format(v_siren_number)?
+    return number
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.fr.rcs.compact(input)?
+    let v_match: Vec<str> = stdnum.captures(r"^ *(RCS|rcs) +(.*?) +([AB]) *((?:\d *){9})\b *$", number)
+    if !(!v_match.is_empty()) {
+        fail .InvalidFormat
+    }
+    return std.text.join(stdnum.words(["RCS", (v_match.get_cloned(2) ?? ""), (v_match.get_cloned(3) ?? ""), stdnum.fr.siren.format((v_match.get_cloned(4) ?? ""))?]), " ")
+}
+
+/// Extract SIREN number from the RCS number.
+pub fn to_siren(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.fr.rcs.compact(input)?
+    let v_match: Vec<str> = stdnum.captures(r"^ *(RCS|rcs) +(.*?) +([AB]) *((?:\d *){9})\b *$", stdnum.clean(number, "", 1024)?)
+    if !(!v_match.is_empty()) {
+        fail .InvalidFormat
+    }
+    return (v_match.get_cloned(4) ?? "")
+}
+
+/// Check if the number provided is valid.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

@@ -1,0 +1,31 @@
+// Adapted from python-stdnum 2.2, de/leitweg.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2025 Holvi Payment Services Oy
+
+namespace stdnum.de.leitweg
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return std.text.upper(stdnum.clean(input, "", 1024)?)
+}
+
+/// Check if the number provided is valid.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.de.leitweg.compact(input)?
+    if !(((5i64 <= stdnum.size(number)) && (stdnum.size(number) <= 46i64))) {
+        fail .InvalidLength
+    }
+    if stdnum.captures(r"^(?:[0-9]{2,12}(-[0-9A-Z]{0,30})?-[0-9]{2})$", number).is_empty() {
+        fail .InvalidFormat
+    }
+    if !((((stdnum.words(["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13", "14", "15", "16", "99"])).contains(stdnum.part(number, 0, 2i64))))) {
+        fail .InvalidComponent
+    }
+    let _ = stdnum.iso7064.mod_97_10.validate(number.replace("-", ""))?
+    return number
+}
+
+/// Check if the number provided is valid.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

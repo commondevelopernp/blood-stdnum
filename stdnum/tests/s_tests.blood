@@ -1,0 +1,127 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Examples and reference outputs from python-stdnum 2.2. See NOTICE.md.
+namespace stdnum.tests
+
+test "reference se.orgnr" {
+    assert stdnum.se.orgnr.validate("1234567897")? == "1234567897"
+    assert stdnum.se.orgnr.is_valid("1234567897")
+    assert !stdnum.se.orgnr.is_valid("1234567891")
+    assert stdnum.se.orgnr.compact("1234567897")? == "1234567897"
+    assert stdnum.se.orgnr.format("1234567897")? == "123456-7897"
+}
+
+test "reference se.personnummer" {
+    provide { std.sys.Clock.Live } {
+        assert stdnum.se.personnummer.validate("880320-0016")? == "880320-0016"
+        assert stdnum.se.personnummer.is_valid("880320-0016")
+        assert !stdnum.se.personnummer.is_valid("880320-0018")
+        assert stdnum.se.personnummer.compact("880320-0016")? == "880320-0016"
+        assert stdnum.se.personnummer.get_birth_date("880320-0016")? == "1988-03-20"
+        assert stdnum.se.personnummer.get_gender("880320-0016")? == "M"
+        assert stdnum.se.personnummer.format("880320-0016")? == "880320-0016"
+    }
+}
+
+test "reference se.postnummer" {
+    assert stdnum.se.postnummer.validate("114 18")? == "11418"
+    assert stdnum.se.postnummer.is_valid("114 18")
+    assert !stdnum.se.postnummer.is_valid("1145 18")
+    assert stdnum.se.postnummer.compact("114 18")? == "11418"
+    assert stdnum.se.postnummer.format("114 18")? == "114 18"
+}
+
+test "reference se.vat" {
+    assert stdnum.se.vat.validate("SE 123456789701")? == "123456789701"
+    assert stdnum.se.vat.is_valid("SE 123456789701")
+    assert !stdnum.se.vat.is_valid("123456789101")
+    assert stdnum.se.vat.compact("SE 123456789701")? == "123456789701"
+}
+
+test "reference sg.uen" {
+    provide { std.sys.Clock.Live } {
+        assert stdnum.sg.uen.validate("00192200M")? == "00192200M"
+        assert stdnum.sg.uen.is_valid("00192200M")
+        assert !stdnum.sg.uen.is_valid("123456")
+        assert stdnum.sg.uen.compact("00192200M")? == "00192200M"
+        assert stdnum.sg.uen.calc_business_check_digit("00192200M")? == "M"
+        assert stdnum.sg.uen.calc_local_company_check_digit("197401143C")? == "C"
+        assert stdnum.sg.uen.calc_other_check_digit("00192200M")? == "H"
+        assert stdnum.sg.uen.format("00192200M")? == "00192200M"
+    }
+}
+
+test "reference si.ddv" {
+    assert stdnum.si.ddv.validate("SI 5022 3054")? == "50223054"
+    assert stdnum.si.ddv.is_valid("SI 5022 3054")
+    assert !stdnum.si.ddv.is_valid("SI 50223055")
+    assert stdnum.si.ddv.compact("SI 5022 3054")? == "50223054"
+    assert stdnum.si.ddv.calc_check_digit("5022305")? == "4"
+}
+
+test "reference si.emso" {
+    assert stdnum.si.emso.validate("0101006500006")? == "0101006500006"
+    assert stdnum.si.emso.is_valid("0101006500006")
+    assert !stdnum.si.emso.is_valid("0101006500007")
+    assert stdnum.si.emso.compact("0101006500006")? == "0101006500006"
+    assert stdnum.si.emso.calc_check_digit("010100650000")? == "6"
+    assert stdnum.si.emso.get_birth_date("0101006500006")? == "2006-01-01"
+    assert stdnum.si.emso.get_gender("0101006500006")? == "M"
+    assert stdnum.si.emso.get_region("0101006500006")? == "50"
+    assert stdnum.si.emso.format("0101006500006")? == "0101006500006"
+}
+
+test "reference si.maticna" {
+    assert stdnum.si.maticna.validate("9331310000")? == "9331310"
+    assert stdnum.si.maticna.is_valid("9331310000")
+    assert !stdnum.si.maticna.is_valid("9331320000")
+    assert stdnum.si.maticna.compact("9331310000")? == "9331310"
+    assert stdnum.si.maticna.calc_check_digit("933131")? == "0"
+}
+
+test "reference sk.dph" {
+    assert stdnum.sk.dph.validate("SK 202 274 96 19")? == "2022749619"
+    assert stdnum.sk.dph.is_valid("SK 202 274 96 19")
+    assert !stdnum.sk.dph.is_valid("SK 202 274 96 18")
+    assert stdnum.sk.dph.compact("SK 202 274 96 19")? == "2022749619"
+    assert stdnum.sk.dph.checksum("2022749619")? == 0
+}
+
+test "reference sm.coe" {
+    assert stdnum.sm.coe.validate("51")? == "51"
+    assert stdnum.sm.coe.is_valid("51")
+    assert !stdnum.sm.coe.is_valid("2416A")
+    assert stdnum.sm.coe.compact("51")? == "51"
+}
+
+test "reference sn.ninea" {
+    assert stdnum.sn.ninea.validate("306 7221")? == "3067221"
+    assert stdnum.sn.ninea.is_valid("306 7221")
+    assert !stdnum.sn.ninea.is_valid("3067222")
+    assert stdnum.sn.ninea.compact("306 7221")? == "3067221"
+    assert stdnum.sn.ninea.format("306 7221")? == "3067221"
+}
+
+test "reference sv.nit" {
+    assert stdnum.sv.nit.validate("0614-050707-104-8")? == "06140507071048"
+    assert stdnum.sv.nit.is_valid("0614-050707-104-8")
+    assert !stdnum.sv.nit.is_valid("0614-050707-104-0")
+    assert stdnum.sv.nit.compact("0614-050707-104-8")? == "06140507071048"
+    assert stdnum.sv.nit.calc_check_digit("0614050707104")? == "8"
+    assert stdnum.sv.nit.format("0614-050707-104-8")? == "0614-050707-104-8"
+}
+
+test "reference sk.ico" {
+    assert stdnum.sk.ico.validate("31322832")? == "31322832"
+    assert stdnum.sk.ico.is_valid("31322832")
+    assert !stdnum.sk.ico.is_valid("31322833")
+    assert stdnum.sk.ico.calc_check_digit("3132283")? == "2"
+    assert stdnum.sk.ico.compact("31322832")? == "31322832"
+}
+
+test "reference sk.rc" {
+    assert stdnum.sk.rc.validate("710319/2745")? == "7103192745"
+    assert stdnum.sk.rc.is_valid("710319/2745")
+    assert !stdnum.sk.rc.is_valid("7103192746")
+    assert stdnum.sk.rc.compact("710319/2745")? == "7103192745"
+    assert stdnum.sk.rc.format("710319/2745")? == "710319/2745"
+}

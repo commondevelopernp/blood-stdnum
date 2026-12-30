@@ -1,0 +1,45 @@
+// Adapted from python-stdnum 2.2, grid.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2010, 2011, 2012, 2013 Arthur de Jong
+
+namespace stdnum.grid
+
+/// Convert the GRid to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = std.text.upper(stdnum.clean(input, " -", 1024)?)
+    if (number.starts_with("GRID:")) {
+        number = stdnum.part(number, 5i64, std.i64.MAX)
+    }
+    return number
+}
+
+/// Check if the number is a valid GRid.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.grid.compact(input)?
+    if stdnum.size(number) != 18i64 {
+        fail .InvalidLength
+    }
+    return stdnum.iso7064.mod_37_36.validate(number)?
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    format_with(input, "-")?
+}
+
+pub fn format_with(input: str, arg_separator: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.grid.compact(input)?
+    let parts: Vec<str> = stdnum.words([stdnum.part(number, 0i64, 2i64), stdnum.part(number, 2i64, 7i64), stdnum.part(number, 7i64, 17i64), stdnum.part(number, 17i64, std.i64.MAX)])
+    let acc1: Vec<str> = []
+    let seq3: Vec<str> = parts
+    for idx2 in 0..seq3.len() {
+        if !(!(seq3[idx2]).is_empty()) { continue }
+        acc1.push(seq3[idx2].clone())
+    }
+    return std.text.join(acc1, arg_separator)
+}
+
+/// Check if the number is a valid GRid.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

@@ -1,0 +1,280 @@
+// Adapted from python-stdnum 2.2, it/codicefiscale.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2009-2013 Emanuele Rocca
+// Copyright (C) 2014 Augusto Destrero
+// Copyright (C) 2014-2020 Arthur de Jong
+
+namespace stdnum.it.codicefiscale
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return std.text.upper(stdnum.clean(input, " -:", 1024)?)
+}
+
+/// Compute the control code for the given personal number.
+pub fn calc_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    let acc1: i64 = 0
+    let seq3: str = input.clone()
+    for idx2 in 0..stdnum.size(seq3).to_u64() {
+        acc1 += (if ((stdnum.modulo((idx2.to_i64() + 0i64), 2i64) == 0i64)) { (match stdnum.at(seq3, idx2.to_i64())? { "0" => 1i64,
+            "1" => 0i64,
+            "2" => 5i64,
+            "3" => 7i64,
+            "4" => 9i64,
+            "5" => 13i64,
+            "6" => 15i64,
+            "7" => 17i64,
+            "8" => 19i64,
+            "9" => 21i64,
+            "A" => 1i64,
+            "B" => 0i64,
+            "C" => 5i64,
+            "D" => 7i64,
+            "E" => 9i64,
+            "F" => 13i64,
+            "G" => 15i64,
+            "H" => 17i64,
+            "I" => 19i64,
+            "J" => 21i64,
+            "K" => 2i64,
+            "L" => 4i64,
+            "M" => 18i64,
+            "N" => 20i64,
+            "O" => 11i64,
+            "P" => 3i64,
+            "Q" => 6i64,
+            "R" => 8i64,
+            "S" => 12i64,
+            "T" => 14i64,
+            "U" => 16i64,
+            "V" => 10i64,
+            "W" => 22i64,
+            "X" => 25i64,
+            "Y" => 24i64,
+            "Z" => 23i64,
+            _ => { fail .InvalidComponent } }) } else { (match stdnum.at(seq3, idx2.to_i64())? { "0" => 0i64,
+            "1" => 1i64,
+            "2" => 2i64,
+            "3" => 3i64,
+            "4" => 4i64,
+            "5" => 5i64,
+            "6" => 6i64,
+            "7" => 7i64,
+            "8" => 8i64,
+            "9" => 9i64,
+            "A" => 0i64,
+            "B" => 1i64,
+            "C" => 2i64,
+            "D" => 3i64,
+            "E" => 4i64,
+            "F" => 5i64,
+            "G" => 6i64,
+            "H" => 7i64,
+            "I" => 8i64,
+            "J" => 9i64,
+            "K" => 10i64,
+            "L" => 11i64,
+            "M" => 12i64,
+            "N" => 13i64,
+            "O" => 14i64,
+            "P" => 15i64,
+            "Q" => 16i64,
+            "R" => 17i64,
+            "S" => 18i64,
+            "T" => 19i64,
+            "U" => 20i64,
+            "V" => 21i64,
+            "W" => 22i64,
+            "X" => 23i64,
+            "Y" => 24i64,
+            "Z" => 25i64,
+            _ => { fail .InvalidComponent } }) })
+    }
+    let code: i64 = acc1
+    return stdnum.at("ABCDEFGHIJKLMNOPQRSTUVWXYZ", stdnum.modulo(code, 26i64))?
+}
+
+pub fn get_birth_date(input: str) -> str fails { stdnum.ValidationError } {
+    get_birth_date_with(input, 1920i64)?
+}
+
+pub fn get_birth_date_with(input: str, arg_minyear: i64) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.it.codicefiscale.compact(input)?
+    if stdnum.size(number) != 16i64 {
+        fail .InvalidComponent
+    }
+    let day: i64 = stdnum.modulo((((match stdnum.at(number, 9i64)? { "0" => 0i64,
+            "1" => 1i64,
+            "2" => 2i64,
+            "3" => 3i64,
+            "4" => 4i64,
+            "5" => 5i64,
+            "6" => 6i64,
+            "7" => 7i64,
+            "8" => 8i64,
+            "9" => 9i64,
+            "L" => 0i64,
+            "M" => 1i64,
+            "N" => 2i64,
+            "P" => 3i64,
+            "Q" => 4i64,
+            "R" => 5i64,
+            "S" => 6i64,
+            "T" => 7i64,
+            "U" => 8i64,
+            "V" => 9i64,
+            _ => { fail .InvalidComponent } }) * 10i64) + (match stdnum.at(number, 10i64)? { "0" => 0i64,
+            "1" => 1i64,
+            "2" => 2i64,
+            "3" => 3i64,
+            "4" => 4i64,
+            "5" => 5i64,
+            "6" => 6i64,
+            "7" => 7i64,
+            "8" => 8i64,
+            "9" => 9i64,
+            "L" => 0i64,
+            "M" => 1i64,
+            "N" => 2i64,
+            "P" => 3i64,
+            "Q" => 4i64,
+            "R" => 5i64,
+            "S" => 6i64,
+            "T" => 7i64,
+            "U" => 8i64,
+            "V" => 9i64,
+            _ => { fail .InvalidComponent } })), 40i64)
+    let month: i64 = ((match stdnum.at(number, 8i64)? { "A" => 0i64,
+            "B" => 1i64,
+            "C" => 2i64,
+            "D" => 3i64,
+            "E" => 4i64,
+            "H" => 5i64,
+            "L" => 6i64,
+            "M" => 7i64,
+            "P" => 8i64,
+            "R" => 9i64,
+            "S" => 10i64,
+            "T" => 11i64,
+            _ => { fail .InvalidComponent } }) + 1i64)
+    let year: i64 = (((match stdnum.at(number, 6i64)? { "0" => 0i64,
+            "1" => 1i64,
+            "2" => 2i64,
+            "3" => 3i64,
+            "4" => 4i64,
+            "5" => 5i64,
+            "6" => 6i64,
+            "7" => 7i64,
+            "8" => 8i64,
+            "9" => 9i64,
+            "L" => 0i64,
+            "M" => 1i64,
+            "N" => 2i64,
+            "P" => 3i64,
+            "Q" => 4i64,
+            "R" => 5i64,
+            "S" => 6i64,
+            "T" => 7i64,
+            "U" => 8i64,
+            "V" => 9i64,
+            _ => { fail .InvalidComponent } }) * 10i64) + (match stdnum.at(number, 7i64)? { "0" => 0i64,
+            "1" => 1i64,
+            "2" => 2i64,
+            "3" => 3i64,
+            "4" => 4i64,
+            "5" => 5i64,
+            "6" => 6i64,
+            "7" => 7i64,
+            "8" => 8i64,
+            "9" => 9i64,
+            "L" => 0i64,
+            "M" => 1i64,
+            "N" => 2i64,
+            "P" => 3i64,
+            "Q" => 4i64,
+            "R" => 5i64,
+            "S" => 6i64,
+            "T" => 7i64,
+            "U" => 8i64,
+            "V" => 9i64,
+            _ => { fail .InvalidComponent } }))
+    year = (year + ((arg_minyear / 100i64) * 100i64))
+    if year < arg_minyear {
+        year = (year + 100i64)
+    }
+    return stdnum.calendar(year, month, day)?
+}
+
+/// Get the gender of the person's fiscal code.
+pub fn get_gender(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.it.codicefiscale.compact(input)?
+    if stdnum.size(number) != 16i64 {
+        fail .InvalidComponent
+    }
+    let day: i64 = (((match stdnum.at(number, 9i64)? { "0" => 0i64,
+            "1" => 1i64,
+            "2" => 2i64,
+            "3" => 3i64,
+            "4" => 4i64,
+            "5" => 5i64,
+            "6" => 6i64,
+            "7" => 7i64,
+            "8" => 8i64,
+            "9" => 9i64,
+            "L" => 0i64,
+            "M" => 1i64,
+            "N" => 2i64,
+            "P" => 3i64,
+            "Q" => 4i64,
+            "R" => 5i64,
+            "S" => 6i64,
+            "T" => 7i64,
+            "U" => 8i64,
+            "V" => 9i64,
+            _ => { fail .InvalidComponent } }) * 10i64) + (match stdnum.at(number, 10i64)? { "0" => 0i64,
+            "1" => 1i64,
+            "2" => 2i64,
+            "3" => 3i64,
+            "4" => 4i64,
+            "5" => 5i64,
+            "6" => 6i64,
+            "7" => 7i64,
+            "8" => 8i64,
+            "9" => 9i64,
+            "L" => 0i64,
+            "M" => 1i64,
+            "N" => 2i64,
+            "P" => 3i64,
+            "Q" => 4i64,
+            "R" => 5i64,
+            "S" => 6i64,
+            "T" => 7i64,
+            "U" => 8i64,
+            "V" => 9i64,
+            _ => { fail .InvalidComponent } }))
+    return (if ((day < 32i64)) { "M" } else { "F" })
+}
+
+/// Check if the given fiscal code is valid.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.it.codicefiscale.compact(input)?
+    if stdnum.size(number) == 11i64 {
+        return stdnum.it.iva.validate(number)?
+    }
+    if stdnum.size(number) != 16i64 {
+        fail .InvalidLength
+    }
+    if stdnum.captures(r"^[A-Z]{6}[0-9LMNPQRSTUV]{2}[ABCDEHLMPRST]{1}[0-9LMNPQRSTUV]{2}[A-Z]{1}[0-9LMNPQRSTUV]{3}[A-Z]{1}$", number).is_empty() {
+        fail .InvalidFormat
+    }
+    if stdnum.it.codicefiscale.calc_check_digit(stdnum.part(number, 0, -1i64))? != stdnum.at(number, -1i64)? {
+        fail .InvalidChecksum
+    }
+    let _ = stdnum.it.codicefiscale.get_birth_date(number)?
+    return number
+}
+
+/// Check if the given fiscal code is valid.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

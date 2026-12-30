@@ -1,0 +1,49 @@
+// Adapted from python-stdnum 2.2, iso7064/mod_97_10.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2010-2026 Arthur de Jong
+
+namespace stdnum.iso7064.mod_97_10
+
+pub fn _to_base10(input: str) -> str fails { stdnum.ValidationError } {
+    let acc1: Vec<str> = []
+    let seq3: str = input.clone()
+    for idx2 in 0..stdnum.size(seq3).to_u64() {
+        acc1.push(std.text.show(stdnum.index("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ", std.text.ascii_upper_str(stdnum.at(seq3, idx2.to_i64())?))?))
+    }
+    return std.text.join(acc1, "")
+}
+
+/// Calculate the checksum.
+pub fn checksum(input: str) -> i64 fails { stdnum.ValidationError } {
+    // Update the remainder as decimal digits arrive, including two-digit letters.
+    if input.is_empty() { fail .InvalidFormat }
+    let rem: i64 = 0
+    for i in 0..input.len() {
+        let b = std.text.ascii_upper(input.byte(i)).to_i64()
+        if b >= 48 && b <= 57 {
+            rem = (rem * 10 + b - 48) % 97
+        } else {
+            if b < 65 || b > 90 { fail .InvalidFormat }
+            rem = (rem * 100 + b - 55) % 97
+        }
+    }
+    return rem
+}
+
+/// Calculate the extra digits that should be appended to the number to make it a valid number.
+pub fn calc_check_digits(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.pad(std.text.show((98i64 - stdnum.iso7064.mod_97_10.checksum(stdnum.concat(input, "00"))?)), 2, "0")
+}
+
+/// Check whether the check digit is valid.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number = stdnum.clean(input, "", 1048576)?
+    if number != std.text.ascii_upper_str(number) { fail .InvalidFormat }
+    if checksum(number)? != 1 { fail .InvalidChecksum }
+    return number
+}
+
+/// Check whether the check digit is valid.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

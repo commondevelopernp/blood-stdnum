@@ -1,0 +1,48 @@
+// Adapted from python-stdnum 2.2, ro/cui.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2012-2020 Arthur de Jong
+
+namespace stdnum.ro.cui
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = std.text.upper(stdnum.clean(input, " -", 1024)?)
+    if (number.starts_with("RO")) {
+        number = stdnum.part(number, 2i64, std.i64.MAX)
+    }
+    return number
+}
+
+/// Calculate the check digit.
+pub fn calc_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    let weights: Vec<i64> = stdnum.numbers([7i64, 5i64, 3i64, 2i64, 1i64, 7i64, 5i64, 3i64, 2i64])
+    let number: str = stdnum.pad(input, 9i64, "0")
+    let acc1: i64 = 0
+    let seq3: Vec<i64> = weights
+    let seq4: str = number
+    for idx2 in 0..std.num.min(seq3.len(), stdnum.size(seq4).to_u64()) {
+        acc1 += (seq3[idx2] * stdnum.decimal(stdnum.at(seq4, idx2.to_i64())?)?)
+    }
+    let check: i64 = (10i64 * acc1)
+    return std.text.show(stdnum.modulo(stdnum.modulo(check, 11i64), 10i64))
+}
+
+/// Check if the number is a valid CUI or CIF number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.ro.cui.compact(input)?
+    if (!(stdnum.isdigits(number)) || ((stdnum.at(number, 0i64)? == "0"))) {
+        fail .InvalidFormat
+    }
+    if !(((2i64 <= stdnum.size(number)) && (stdnum.size(number) <= 10i64))) {
+        fail .InvalidLength
+    }
+    if stdnum.ro.cui.calc_check_digit(stdnum.part(number, 0, -1i64))? != stdnum.at(number, -1i64)? {
+        fail .InvalidChecksum
+    }
+    return number
+}
+
+/// Check if the number is a valid CUI or CIF number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

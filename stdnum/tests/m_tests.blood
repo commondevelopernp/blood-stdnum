@@ -1,0 +1,131 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Examples and reference outputs from python-stdnum 2.2. See NOTICE.md.
+namespace stdnum.tests
+
+test "reference ma.ice" {
+    assert stdnum.ma.ice.validate("001561191000066")? == "001561191000066"
+    assert stdnum.ma.ice.is_valid("001561191000066")
+    assert !stdnum.ma.ice.is_valid("12345")
+    assert stdnum.ma.ice.compact("001561191000066")? == "001561191000066"
+    assert stdnum.ma.ice.format("001561191000066")? == "001561191000066"
+}
+
+test "reference mac" {
+    assert stdnum.mac.validate("D0-50-99-84-A2-A0")? == "d0:50:99:84:a2:a0"
+    assert stdnum.mac.is_valid("D0-50-99-84-A2-A0")
+    assert !stdnum.mac.is_valid("d0:5:9:04:a2:a0")
+    assert stdnum.mac.compact("D0-50-99-84-A2-A0")? == "d0:50:99:84:a2:a0"
+    assert stdnum.mac.get_manufacturer("D0-50-99-84-A2-A0")? == "ASRock Incorporation"
+    assert stdnum.mac.get_oui("D0-50-99-84-A2-A0")? == "D05099"
+    assert stdnum.mac.get_iab("D0-50-99-84-A2-A0")? == "84A2A0"
+    assert stdnum.mac.is_unicast("D0-50-99-84-A2-A0")? == true
+    assert stdnum.mac.is_multicast("D0-50-99-84-A2-A0")? == false
+    assert stdnum.mac.is_broadcast("D0-50-99-84-A2-A0")? == false
+    assert stdnum.mac.is_universally_administered("D0-50-99-84-A2-A0")? == true
+    assert stdnum.mac.is_locally_administered("D0-50-99-84-A2-A0")? == false
+    assert stdnum.mac.to_eui48("D0-50-99-84-A2-A0")? == "D0-50-99-84-A2-A0"
+}
+
+test "reference mc.tva" {
+    assert stdnum.mc.tva.validate("53 0000 04605")? == "FR53000004605"
+    assert stdnum.mc.tva.is_valid("53 0000 04605")
+    assert !stdnum.mc.tva.is_valid("FR 61 954 506 077")
+    assert stdnum.mc.tva.compact("53 0000 04605")? == "FR53000004605"
+}
+
+test "reference md.idno" {
+    assert stdnum.md.idno.validate("1008600038413")? == "1008600038413"
+    assert stdnum.md.idno.is_valid("1008600038413")
+    assert !stdnum.md.idno.is_valid("1008600038412")
+    assert stdnum.md.idno.compact("1008600038413")? == "1008600038413"
+    assert stdnum.md.idno.calc_check_digit("100860003841")? == "3"
+}
+
+test "reference me.iban" {
+    assert stdnum.me.iban.validate("ME 2551 0000 0000 0623 4133")? == "ME25510000000006234133"
+    assert stdnum.me.iban.is_valid("ME 2551 0000 0000 0623 4133")
+    assert !stdnum.me.iban.is_valid("ME52510000000006234132")
+    assert stdnum.me.iban.compact("ME 2551 0000 0000 0623 4133")? == "ME25510000000006234133"
+    assert stdnum.me.iban.format("ME 2551 0000 0000 0623 4133")? == "ME25 5100 0000 0006 2341 33"
+}
+
+test "reference me.pib" {
+    assert stdnum.me.pib.validate("02655284")? == "02655284"
+    assert stdnum.me.pib.is_valid("02655284")
+    assert !stdnum.me.pib.is_valid("02655283")
+    assert stdnum.me.pib.compact("02655284")? == "02655284"
+    assert stdnum.me.pib.calc_check_digit("0265528")? == "4"
+    assert stdnum.me.pib.format("02655284")? == "02655284"
+}
+
+test "reference meid" {
+    assert stdnum.meid.validate("AF 01 23 45 0A BC DE C")? == "AF0123450ABCDE"
+    assert stdnum.meid.is_valid("AF 01 23 45 0A BC DE C")
+    assert !stdnum.meid.is_valid("29360 87365 0070 3710 1")
+    assert stdnum.meid.calc_check_digit("AF0123450ABCD")? == "F"
+    assert stdnum.meid.compact("AF 01 23 45 0A BC DE C")? == "AF0123450ABCDE"
+    assert stdnum.meid.format("AF 01 23 45 0A BC DE C")? == "AF 01 23 45 0A BC DE C"
+    assert stdnum.meid.to_pseudo_esn("AF 01 23 45 0A BC DE C")? == "8016B128"
+}
+
+test "reference mk.edb" {
+    assert stdnum.mk.edb.validate("4030000375897")? == "4030000375897"
+    assert stdnum.mk.edb.is_valid("4030000375897")
+    assert !stdnum.mk.edb.is_valid("4030000375890")
+    assert stdnum.mk.edb.compact("4030000375897")? == "4030000375897"
+    assert stdnum.mk.edb.calc_check_digit("403000037589")? == "7"
+    assert stdnum.mk.edb.format("4030000375897")? == "4030000375897"
+}
+
+test "reference mt.vat" {
+    assert stdnum.mt.vat.validate("MT 1167-9112")? == "11679112"
+    assert stdnum.mt.vat.is_valid("MT 1167-9112")
+    assert !stdnum.mt.vat.is_valid("1167-9113")
+    assert stdnum.mt.vat.compact("MT 1167-9112")? == "11679112"
+    assert stdnum.mt.vat.checksum("11679112")? == 0
+}
+
+test "reference mu.nid" {
+    assert stdnum.mu.nid.validate("A3112991234567")? == "A3112991234567"
+    assert stdnum.mu.nid.is_valid("A3112991234567")
+    assert !stdnum.mu.nid.is_valid("12345678901234")
+    assert stdnum.mu.nid.compact("A3112991234567")? == "A3112991234567"
+    assert stdnum.mu.nid.calc_check_digit("A311299123456")? == "7"
+}
+
+test "reference mx.curp" {
+    assert stdnum.mx.curp.validate("BOXW310820HNERXN09")? == "BOXW310820HNERXN09"
+    assert stdnum.mx.curp.is_valid("BOXW310820HNERXN09")
+    assert !stdnum.mx.curp.is_valid("BOXW310820HNERXN08")
+    assert stdnum.mx.curp.compact("BOXW310820HNERXN09")? == "BOXW310820HNERXN09"
+    assert stdnum.mx.curp.get_birth_date("BOXW310820HNERXN09")? == "1931-08-20"
+    assert stdnum.mx.curp.get_gender("BOXW310820HNERXN09")? == "M"
+    assert stdnum.mx.curp.calc_check_digit("BOXW310820HNERXN0")? == "9"
+}
+
+test "reference mx.rfc" {
+    assert stdnum.mx.rfc.validate("GODE 561231 GR8")? == "GODE561231GR8"
+    assert stdnum.mx.rfc.is_valid("GODE 561231 GR8")
+    assert !stdnum.mx.rfc.is_valid("ABCD 123456")
+    assert stdnum.mx.rfc.compact("GODE 561231 GR8")? == "GODE561231GR8"
+    assert stdnum.mx.rfc.calc_check_digit("GODE561231GR")? == "8"
+    assert stdnum.mx.rfc.format("GODE 561231 GR8")? == "GODE 561231 GR8"
+}
+
+test "reference my.nric" {
+    assert stdnum.my.nric.validate("770305-02-1234")? == "770305021234"
+    assert stdnum.my.nric.is_valid("770305-02-1234")
+    assert !stdnum.my.nric.is_valid("771305-02-1234")
+    assert stdnum.my.nric.compact("770305-02-1234")? == "770305021234"
+    assert stdnum.my.nric.get_birth_date("770305-02-1234")? == "1977-03-05"
+    assert stdnum.my.nric.format("770305-02-1234")? == "770305-02-1234"
+}
+
+test "reference mz.nuit" {
+    assert stdnum.mz.nuit.validate("400339910")? == "400339910"
+    assert stdnum.mz.nuit.is_valid("400339910")
+    assert !stdnum.mz.nuit.is_valid("12345")
+    assert stdnum.mz.nuit.compact("400339910")? == "400339910"
+    assert stdnum.mz.nuit.calc_check_digit("40033991")? == "0"
+    assert stdnum.mz.nuit.format("400339910")? == "400 339 910"
+}

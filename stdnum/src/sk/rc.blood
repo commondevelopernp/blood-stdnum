@@ -1,0 +1,21 @@
+// Adapted from python-stdnum 2.2, sk/rc.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2012, 2013 Arthur de Jong
+
+namespace stdnum.sk.rc
+
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.cz.rc.compact(input)?
+}
+
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.cz.rc.format(input)?
+}
+
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.cz.rc.validate(input)?
+}
+
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

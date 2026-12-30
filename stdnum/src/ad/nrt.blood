@@ -1,0 +1,45 @@
+// Adapted from python-stdnum 2.2, ad/nrt.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2019 Leandro Regueiro
+
+namespace stdnum.ad.nrt
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return std.text.upper(stdnum.clean(input, " -.", 1024)?)
+}
+
+/// Check if the number is a valid Andorra NRT number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.ad.nrt.compact(input)?
+    if stdnum.size(number) != 8i64 {
+        fail .InvalidLength
+    }
+    if (!((("A" <= stdnum.at(number, 0i64)?) && (stdnum.at(number, 0i64)? <= "Z"))) || !((("A" <= stdnum.at(number, -1i64)?) && (stdnum.at(number, -1i64)? <= "Z")))) {
+        fail .InvalidFormat
+    }
+    if !(stdnum.isdigits(stdnum.part(number, 1i64, -1i64))) {
+        fail .InvalidFormat
+    }
+    if !("ACDEFGLOPU").contains(stdnum.at(number, 0i64)?) {
+        fail .InvalidComponent
+    }
+    if (((stdnum.at(number, 0i64)? == "F")) && ((stdnum.part(number, 1i64, -1i64) > "699999"))) {
+        fail .InvalidComponent
+    }
+    if (((("AL").contains(stdnum.at(number, 0i64)?))) && !((("699999" < stdnum.part(number, 1i64, -1i64)) && (stdnum.part(number, 1i64, -1i64) < "800000")))) {
+        fail .InvalidComponent
+    }
+    return number
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.ad.nrt.compact(input)?
+    return std.text.join(stdnum.words([stdnum.at(number, 0i64)?, stdnum.part(number, 1i64, -1i64), stdnum.at(number, -1i64)?]), "-")
+}
+
+/// Check if the number is a valid Andorra NRT number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

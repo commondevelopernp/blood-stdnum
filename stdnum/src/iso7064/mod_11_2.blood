@@ -1,0 +1,41 @@
+// Adapted from python-stdnum 2.2, iso7064/mod_11_2.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2010-2026 Arthur de Jong
+
+namespace stdnum.iso7064.mod_11_2
+
+/// Calculate the checksum.
+pub fn checksum(input: str) -> i64 fails { stdnum.ValidationError } {
+    let base = 11i64
+    let check: i64 = 0
+    for ch in input.chars() {
+        let digit = ""
+        std.text.push_char(mut digit, ch)
+        let x = stdnum.index("0123456789X", digit)?
+        check = (2 * check + x) % base
+    }
+    return check
+}
+
+/// Calculate the extra digit that should be appended to the number to make it a valid number.
+pub fn calc_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    let v_c: i64 = stdnum.modulo((1i64 - (2i64 * stdnum.iso7064.mod_11_2.checksum(input)?)), 11i64)
+    return stdnum.at("0123456789X", v_c)?
+}
+
+/// Check whether the check digit is valid.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.clean(input, "", (1024i64 * 1024i64))?
+    if (!(stdnum.isdigits(stdnum.part(number, 0, -1i64))) || ((!("0123456789X").contains(stdnum.at(number, -1i64)?)))) {
+        fail .InvalidFormat
+    }
+    if stdnum.iso7064.mod_11_2.checksum(number)? != 1i64 {
+        fail .InvalidChecksum
+    }
+    return number
+}
+
+/// Check whether the check digit is valid.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

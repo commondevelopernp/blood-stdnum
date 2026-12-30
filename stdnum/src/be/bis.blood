@@ -1,0 +1,58 @@
+// Adapted from python-stdnum 2.2, be/bis.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2023 Jeff Horemans
+
+namespace stdnum.be.bis
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.be.nn.compact(input)?
+}
+
+/// Check if the number is a valid BIS Number.
+pub fn validate(input: str) -> str needs { std.sys.Clock } fails { stdnum.ValidationError } {
+    let number: str = stdnum.be.bis.compact(input)?
+    if (!(stdnum.isdigits(number)) || ((stdnum.size(stdnum.strip(number, "0", true, false)) <= 0i64))) {
+        fail .InvalidFormat
+    }
+    if stdnum.size(number) != 11i64 {
+        fail .InvalidLength
+    }
+    let _ = stdnum.be.nn._get_birth_date_parts(number)?
+    if (!(((20i64 <= stdnum.decimal(stdnum.part(number, 2i64, 4i64))?) && (stdnum.decimal(stdnum.part(number, 2i64, 4i64))? <= 32i64))) && !(((40i64 <= stdnum.decimal(stdnum.part(number, 2i64, 4i64))?) && (stdnum.decimal(stdnum.part(number, 2i64, 4i64))? <= 52i64)))) {
+        fail .InvalidComponent
+    }
+    return number
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.be.nn.format(input)?
+}
+
+pub fn get_birth_year(input: str) -> Option<i64> needs { std.sys.Clock } fails { stdnum.ValidationError } {
+    return stdnum.be.nn.get_birth_year(input)?
+}
+
+pub fn get_birth_month(input: str) -> Option<i64> needs { std.sys.Clock } fails { stdnum.ValidationError } {
+    return stdnum.be.nn.get_birth_month(input)?
+}
+
+pub fn get_birth_date(input: str) -> str needs { std.sys.Clock } fails { stdnum.ValidationError } {
+    return stdnum.be.nn.get_birth_date(input)?
+}
+
+/// Get the person's gender ('M' or 'F'), which for BIS numbers is only known if the month was
+/// incremented with 40.
+pub fn get_gender(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.be.bis.compact(input)?
+    if stdnum.decimal(stdnum.part(number, 2i64, 4i64))? >= 40i64 {
+        return stdnum.be.nn.get_gender(number)?
+    }
+    return ""
+}
+
+/// Check if the number is a valid BIS Number.
+pub fn is_valid(number: str) -> bool needs { std.sys.Clock } {
+    (try validate(number)).is_ok()
+}

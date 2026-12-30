@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Examples and reference outputs from python-stdnum 2.2. See NOTICE.md.
+namespace stdnum.tests
+
+test "reference jp.cn" {
+    assert stdnum.jp.cn.validate("5-8356-7825-6246")? == "5835678256246"
+    assert stdnum.jp.cn.is_valid("5-8356-7825-6246")
+    assert !stdnum.jp.cn.is_valid("2-8356-7825-6246")
+    assert stdnum.jp.cn.compact("5-8356-7825-6246")? == "5835678256246"
+    assert stdnum.jp.cn.calc_check_digit("583567825624")? == "9"
+    assert stdnum.jp.cn.format("5-8356-7825-6246")? == "5-8356-7825-6246"
+}
+
+test "reference jp.in_" {
+    assert stdnum.jp.in_.validate("6214 9832 0257")? == "621498320257"
+    assert stdnum.jp.in_.is_valid("6214 9832 0257")
+    assert !stdnum.jp.in_.is_valid("6214 9832 0258")
+    assert stdnum.jp.in_.compact("6214 9832 0257")? == "621498320257"
+    assert stdnum.jp.in_.calc_check_digit("62149832025")? == "7"
+    assert stdnum.jp.in_.format("6214 9832 0257")? == "6214 9832 0257"
+}

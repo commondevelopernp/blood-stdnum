@@ -1,0 +1,32 @@
+// Adapted from python-stdnum 2.2, hr/oib.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2012, 2013 Arthur de Jong
+
+namespace stdnum.hr.oib
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = std.text.upper(stdnum.clean(input, " -", 1024)?)
+    if (number.starts_with("HR")) {
+        number = stdnum.part(number, 2i64, std.i64.MAX)
+    }
+    return number
+}
+
+/// Check if the number is a valid OIB number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.hr.oib.compact(input)?
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if stdnum.size(number) != 11i64 {
+        fail .InvalidLength
+    }
+    let _ = stdnum.iso7064.mod_11_10.validate(number)?
+    return number
+}
+
+/// Check if the number is a valid OIB number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

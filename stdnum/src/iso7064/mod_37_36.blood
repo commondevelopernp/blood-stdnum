@@ -1,0 +1,58 @@
+// Adapted from python-stdnum 2.2, iso7064/mod_37_36.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2010-2026 Arthur de Jong
+
+namespace stdnum.iso7064.mod_37_36
+
+/// Calculate the checksum.
+pub fn checksum(input: str) -> i64 fails { stdnum.ValidationError } {
+    checksum_with(input, "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ")?
+}
+
+pub fn checksum_with(input: str, arg_alphabet: str) -> i64 fails { stdnum.ValidationError } {
+    let base = stdnum.size(arg_alphabet)
+    if base < 2 || base > 1024 { fail .InvalidFormat }
+    let check: i64 = base / 2
+    for ch in input.chars() {
+        let digit = ""
+        std.text.push_char(mut digit, ch)
+        let x = stdnum.index(arg_alphabet, digit)?
+        let prev = if check == 0 { base } else { check }
+        check = ((2 * prev) % (base + 1) + x) % base
+    }
+    return check
+}
+
+/// Calculate the extra digit that should be appended to the number to make it a valid number.
+pub fn calc_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    calc_check_digit_with(input, "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ")?
+}
+
+pub fn calc_check_digit_with(input: str, arg_alphabet: str) -> str fails { stdnum.ValidationError } {
+    let base = stdnum.size(arg_alphabet)
+    let check = checksum_with(input, arg_alphabet)?
+    let prev = if check == 0 { base } else { check }
+    let digit = stdnum.modulo(1 - (2 * prev) % (base + 1), base)
+    return stdnum.at(arg_alphabet, digit)?
+}
+
+/// Check whether the check digit is valid.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    validate_with(input, "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ")?
+}
+
+pub fn validate_with(input: str, arg_alphabet: str) -> str fails { stdnum.ValidationError } {
+    let number = stdnum.clean(input, "", 1048576)?
+    if checksum_with(number, arg_alphabet)? != 1 { fail .InvalidChecksum }
+    return number
+}
+
+/// Check whether the check digit is valid.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}
+
+pub fn is_valid_with(input: str, arg_alphabet: str) -> bool {
+    let n = validate_with(input, arg_alphabet) ?? { return false }
+    !n.is_empty()
+}

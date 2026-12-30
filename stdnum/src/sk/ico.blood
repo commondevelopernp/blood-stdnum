@@ -1,0 +1,21 @@
+// Adapted from python-stdnum 2.2, sk/ico.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2026 Devashish Moghe
+
+namespace stdnum.sk.ico
+
+pub fn calc_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.cz.ico.calc_check_digit(input)?
+}
+
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.cz.ico.compact(input)?
+}
+
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.cz.ico.validate(input)?
+}
+
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

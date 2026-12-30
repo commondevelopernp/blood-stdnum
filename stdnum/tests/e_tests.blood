@@ -1,0 +1,204 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Examples and reference outputs from python-stdnum 2.2. See NOTICE.md.
+namespace stdnum.tests
+
+test "reference ean" {
+    assert stdnum.ean.validate("73513537")? == "73513537"
+    assert stdnum.ean.is_valid("73513537")
+    assert !stdnum.ean.is_valid("75010313113")
+    assert stdnum.ean.compact("73513537")? == "73513537"
+    assert stdnum.ean.calc_check_digit("7351353")? == "7"
+}
+
+test "reference ec.ci" {
+    assert stdnum.ec.ci.validate("171430710-3")? == "1714307103"
+    assert stdnum.ec.ci.is_valid("171430710-3")
+    assert !stdnum.ec.ci.is_valid("1714307104")
+    assert stdnum.ec.ci.compact("171430710-3")? == "1714307103"
+}
+
+test "reference ec.ruc" {
+    assert stdnum.ec.ruc.validate("1792060346-001")? == "1792060346001"
+    assert stdnum.ec.ruc.is_valid("1792060346-001")
+    assert !stdnum.ec.ruc.is_valid("1763154690001")
+    assert stdnum.ec.ruc.compact("1792060346-001")? == "1792060346001"
+}
+
+test "reference ee.ik" {
+    assert stdnum.ee.ik.validate("36805280109")? == "36805280109"
+    assert stdnum.ee.ik.is_valid("36805280109")
+    assert !stdnum.ee.ik.is_valid("36805280108")
+    assert stdnum.ee.ik.compact("36805280109")? == "36805280109"
+    assert stdnum.ee.ik.get_birth_date("36805280109")? == "1968-05-28"
+    assert stdnum.ee.ik.get_gender("36805280109")? == "M"
+    assert stdnum.ee.ik.calc_check_digit("3680528010")? == "9"
+}
+
+test "reference ee.kmkr" {
+    assert stdnum.ee.kmkr.validate("EE 100 931 558")? == "100931558"
+    assert stdnum.ee.kmkr.is_valid("EE 100 931 558")
+    assert !stdnum.ee.kmkr.is_valid("100594103")
+    assert stdnum.ee.kmkr.compact("EE 100 931 558")? == "100931558"
+    assert stdnum.ee.kmkr.checksum("100594102")? == 0
+}
+
+test "reference ee.registrikood" {
+    assert stdnum.ee.registrikood.validate("12345678")? == "12345678"
+    assert stdnum.ee.registrikood.is_valid("12345678")
+    assert !stdnum.ee.registrikood.is_valid("12345679")
+    assert stdnum.ee.registrikood.compact("12345678")? == "12345678"
+    assert stdnum.ee.registrikood.calc_check_digit("1234567")? == "3"
+}
+
+test "reference eg.tn" {
+    assert stdnum.eg.tn.validate("100-531-385")? == "100531385"
+    assert stdnum.eg.tn.is_valid("100-531-385")
+    assert !stdnum.eg.tn.is_valid("12345")
+    assert stdnum.eg.tn.compact("100-531-385")? == "100531385"
+    assert stdnum.eg.tn.format("100-531-385")? == "100-531-385"
+}
+
+test "reference es.cae" {
+    assert stdnum.es.cae.validate("ES00008V1488Q")? == "ES00008V1488Q"
+    assert stdnum.es.cae.is_valid("ES00008V1488Q")
+    assert !stdnum.es.cae.is_valid("00008V1488")
+    assert stdnum.es.cae.compact("ES00008V1488Q")? == "ES00008V1488Q"
+}
+
+test "reference es.ccc" {
+    assert stdnum.es.ccc.validate("1234-1234-16 1234567890")? == "12341234161234567890"
+    assert stdnum.es.ccc.is_valid("1234-1234-16 1234567890")
+    assert !stdnum.es.ccc.is_valid("134-1234-16 1234567890")
+    assert stdnum.es.ccc.compact("1234-1234-16 1234567890")? == "12341234161234567890"
+    assert stdnum.es.ccc.format("1234-1234-16 1234567890")? == "1234 1234 16 12345 67890"
+    assert stdnum.es.ccc.calc_check_digits("123412341612345678")? == "10"
+    assert stdnum.es.ccc.to_iban("1234-1234-16 1234567890")? == "ES77 1234-1234-16 1234567890"
+}
+
+test "reference es.cif" {
+    assert stdnum.es.cif.validate("J99216582")? == "J99216582"
+    assert stdnum.es.cif.is_valid("J99216582")
+    assert !stdnum.es.cif.is_valid("J99216583")
+    assert stdnum.es.cif.calc_check_digits("J992165")? == "1A"
+    assert stdnum.es.cif.compact("J99216582")? == "J99216582"
+}
+
+test "reference es.cups" {
+    assert stdnum.es.cups.validate("ES 1234-123456789012-JY")? == "ES1234123456789012JY"
+    assert stdnum.es.cups.is_valid("ES 1234-123456789012-JY")
+    assert !stdnum.es.cups.is_valid("ES 1234-123456789012-JY 1T")
+    assert stdnum.es.cups.compact("ES 1234-123456789012-JY")? == "ES1234123456789012JY"
+    assert stdnum.es.cups.format("ES 1234-123456789012-JY")? == "ES 1234 1234 5678 9012 JY"
+    assert stdnum.es.cups.calc_check_digits("ES1234123456789012")? == "JY"
+}
+
+test "reference es.dni" {
+    assert stdnum.es.dni.validate("54362315-K")? == "54362315K"
+    assert stdnum.es.dni.is_valid("54362315-K")
+    assert !stdnum.es.dni.is_valid("54362315Z")
+    assert stdnum.es.dni.compact("54362315-K")? == "54362315K"
+    assert stdnum.es.dni.calc_check_digit("54362315")? == "K"
+}
+
+test "reference es.iban" {
+    assert stdnum.es.iban.validate("ES77 1234-1234-16 1234567890")? == "ES7712341234161234567890"
+    assert stdnum.es.iban.is_valid("ES77 1234-1234-16 1234567890")
+    assert !stdnum.es.iban.is_valid("GR1601101050000010547023795")
+    assert stdnum.es.iban.to_ccc("ES77 1234-1234-16 1234567890")? == "12341234161234567890"
+    assert stdnum.es.iban.compact("ES77 1234-1234-16 1234567890")? == "ES7712341234161234567890"
+    assert stdnum.es.iban.format("ES77 1234-1234-16 1234567890")? == "ES77 1234 1234 1612 3456 7890"
+}
+
+test "reference es.nie" {
+    assert stdnum.es.nie.validate("x-2482300w")? == "X2482300W"
+    assert stdnum.es.nie.is_valid("x-2482300w")
+    assert !stdnum.es.nie.is_valid("x-2482300a")
+    assert stdnum.es.nie.calc_check_digit("X2482300")? == "W"
+    assert stdnum.es.nie.compact("x-2482300w")? == "X2482300W"
+}
+
+test "reference es.nif" {
+    assert stdnum.es.nif.validate("ES B-58378431")? == "B58378431"
+    assert stdnum.es.nif.is_valid("ES B-58378431")
+    assert !stdnum.es.nif.is_valid("B64717839")
+    assert stdnum.es.nif.compact("ES B-58378431")? == "B58378431"
+}
+
+test "reference es.postal_code" {
+    assert stdnum.es.postal_code.validate("01000")? == "01000"
+    assert stdnum.es.postal_code.is_valid("01000")
+    assert !stdnum.es.postal_code.is_valid("00000")
+    assert stdnum.es.postal_code.compact("01000")? == "01000"
+}
+
+test "reference es.referenciacatastral" {
+    assert stdnum.es.referenciacatastral.validate("7837301-VG8173B-0001 TT")? == "7837301VG8173B0001TT"
+    assert stdnum.es.referenciacatastral.is_valid("7837301-VG8173B-0001 TT")
+    assert !stdnum.es.referenciacatastral.is_valid("783301 VG8173B 0001 TT")
+    assert stdnum.es.referenciacatastral.compact("7837301-VG8173B-0001 TT")? == "7837301VG8173B0001TT"
+    assert stdnum.es.referenciacatastral.format("7837301-VG8173B-0001 TT")? == "7837301 VG8173B 0001 TT"
+    assert stdnum.es.referenciacatastral.calc_check_digits("7837301VG8173B0001")? == "TT"
+}
+
+test "reference eu.at_02" {
+    assert stdnum.eu.at_02.validate("ES 23 ZZZ 47690558N")? == "ES23ZZZ47690558N"
+    assert stdnum.eu.at_02.is_valid("ES 23 ZZZ 47690558N")
+    assert !stdnum.eu.at_02.is_valid("ESXXZZZ47690558N")
+    assert stdnum.eu.at_02.compact("ES 23 ZZZ 47690558N")? == "ES23ZZZ47690558N"
+    assert stdnum.eu.at_02.calc_check_digits("ES23ZZZ4769055")? == "90"
+}
+
+test "reference eu.banknote" {
+    assert stdnum.eu.banknote.validate("P36007033744")? == "P36007033744"
+    assert stdnum.eu.banknote.is_valid("P36007033744")
+    assert !stdnum.eu.banknote.is_valid("P36007033743")
+    assert stdnum.eu.banknote.compact("P36007033744")? == "P36007033744"
+    assert stdnum.eu.banknote.checksum("P36007033744")? == 0
+}
+
+test "reference eu.ecnumber" {
+    assert stdnum.eu.ecnumber.validate("200-001-8")? == "200-001-8"
+    assert stdnum.eu.ecnumber.is_valid("200-001-8")
+    assert !stdnum.eu.ecnumber.is_valid("200-001-9")
+    assert stdnum.eu.ecnumber.compact("200-001-8")? == "200-001-8"
+    assert stdnum.eu.ecnumber.calc_check_digit("200-001-")? == "8"
+}
+
+test "reference eu.eic" {
+    assert stdnum.eu.eic.validate("22XWATTPLUS----G")? == "22XWATTPLUS----G"
+    assert stdnum.eu.eic.is_valid("22XWATTPLUS----G")
+    assert !stdnum.eu.eic.is_valid("22XWATTPLUS----X")
+    assert stdnum.eu.eic.compact("22XWATTPLUS----G")? == "22XWATTPLUS----G"
+    assert stdnum.eu.eic.calc_check_digit("22XWATTPLUS----")? == "G"
+}
+
+test "reference eu.excise" {
+    assert stdnum.eu.excise.validate("LU 987ABC")? == "LU00000987ABC"
+    assert stdnum.eu.excise.is_valid("LU 987ABC")
+    assert !stdnum.eu.excise.is_valid("LU000000987ABC")
+    assert stdnum.eu.excise.compact("LU 987ABC")? == "LU00000987ABC"
+}
+
+test "reference eu.nace" {
+    assert stdnum.eu.nace.validate("A")? == "A"
+    assert stdnum.eu.nace.is_valid("A")
+    assert !stdnum.eu.nace.is_valid("62.01")
+    assert stdnum.eu.nace.compact("A")? == "A"
+    assert stdnum.eu.nace.get_label("A")? == "AGRICULTURE, FORESTRY AND FISHING"
+    assert stdnum.eu.nace.label("A")? == "AGRICULTURE, FORESTRY AND FISHING"
+    assert stdnum.eu.nace.format("A")? == "A"
+}
+
+test "reference eu.oss" {
+    assert stdnum.eu.oss.validate("EU 372022452")? == "EU372022452"
+    assert stdnum.eu.oss.is_valid("EU 372022452")
+    assert !stdnum.eu.oss.is_valid("AA826010755")
+    assert stdnum.eu.oss.compact("EU 372022452")? == "EU372022452"
+}
+
+test "reference eu.vat" {
+    assert stdnum.eu.vat.validate("ATU 57194903")? == "ATU57194903"
+    assert stdnum.eu.vat.is_valid("ATU 57194903")
+    assert !stdnum.eu.vat.is_valid("00449544B01")
+    assert stdnum.eu.vat.compact("ATU 57194903")? == "ATU57194903"
+}

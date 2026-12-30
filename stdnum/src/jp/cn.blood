@@ -1,0 +1,49 @@
+// Adapted from python-stdnum 2.2, jp/cn.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2019 Alan Hettinger
+
+namespace stdnum.jp.cn
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.clean(input, "- ", 1024)?
+}
+
+/// Calculate the check digit.
+pub fn calc_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    let weights: Vec<i64> = stdnum.numbers([1i64, 2i64, 1i64, 2i64, 1i64, 2i64, 1i64, 2i64, 1i64, 2i64, 1i64, 2i64])
+    let acc1: i64 = 0
+    let seq3: Vec<i64> = weights
+    let seq4: str = stdnum.stride(input, -1)
+    for idx2 in 0..std.num.min(seq3.len(), stdnum.size(seq4).to_u64()) {
+        acc1 += (seq3[idx2] * stdnum.decimal(stdnum.at(seq4, idx2.to_i64())?)?)
+    }
+    let v_s: i64 = stdnum.modulo(acc1, 9i64)
+    return std.text.show((9i64 - v_s))
+}
+
+/// Check if the number is valid.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.jp.cn.compact(input)?
+    if stdnum.size(number) != 13i64 {
+        fail .InvalidLength
+    }
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if stdnum.jp.cn.calc_check_digit(stdnum.part(number, 1i64, std.i64.MAX))? != stdnum.at(number, 0i64)? {
+        fail .InvalidChecksum
+    }
+    return number
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.jp.cn.compact(input)?
+    return std.text.join(stdnum.words([stdnum.at(number, 0i64)?, stdnum.part(number, 1i64, 5i64), stdnum.part(number, 5i64, 9i64), stdnum.part(number, 9i64, 13i64)]), "-")
+}
+
+/// Check if the number is a valid CN.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

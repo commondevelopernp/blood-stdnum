@@ -1,0 +1,38 @@
+// Adapted from python-stdnum 2.2, il/idnr.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2019 Arthur de Jong
+
+namespace stdnum.il.idnr
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.pad(stdnum.clean(input, " -", 1024)?, 9i64, "0")
+}
+
+/// Check if the number provided is a valid ID.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.il.idnr.compact(input)?
+    if stdnum.size(number) > 9i64 {
+        fail .InvalidLength
+    }
+    if (!(stdnum.isdigits(number)) || ((stdnum.size(stdnum.strip(number, "0", true, false)) <= 0i64))) {
+        fail .InvalidFormat
+    }
+    let _ = stdnum.luhn.validate(number)?
+    return number
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.il.idnr.compact(input)?
+    return std.text.join([
+        stdnum.part(number, 0, -1i64),
+        "-",
+        stdnum.part(number, -1i64, std.i64.MAX),
+    ], "")
+}
+
+/// Check if the number provided is a valid ID.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

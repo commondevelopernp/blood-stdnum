@@ -1,0 +1,63 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Examples and reference outputs from python-stdnum 2.2. See NOTICE.md.
+namespace stdnum.tests
+
+test "reference th.moa" {
+    assert stdnum.th.moa.validate("0 10 5 536 11201 4")? == "0105536112014"
+    assert stdnum.th.moa.is_valid("0 10 5 536 11201 4")
+    assert !stdnum.th.moa.is_valid("0-99-4-000-61772-3")
+    assert stdnum.th.moa.compact("0 10 5 536 11201 4")? == "0105536112014"
+    assert stdnum.th.moa.format("0 10 5 536 11201 4")? == "0-10-5-536-11201-4"
+    assert stdnum.th.moa.calc_check_digit("010553611201")? == "4"
+}
+
+test "reference th.pin" {
+    assert stdnum.th.pin.validate("1-2345-45678-78-1")? == "1234545678781"
+    assert stdnum.th.pin.is_valid("1-2345-45678-78-1")
+    assert !stdnum.th.pin.is_valid("1-2345-45678-78-9")
+    assert stdnum.th.pin.compact("1-2345-45678-78-1")? == "1234545678781"
+    assert stdnum.th.pin.calc_check_digit("123454567878")? == "1"
+    assert stdnum.th.pin.format("1-2345-45678-78-1")? == "1-2345-45678-78-1"
+}
+
+test "reference th.tin" {
+    assert stdnum.th.tin.validate("1-2345-45678-78-1")? == "1234545678781"
+    assert stdnum.th.tin.is_valid("1-2345-45678-78-1")
+    assert !stdnum.th.tin.is_valid("1234545678789")
+    assert stdnum.th.tin.compact("1-2345-45678-78-1")? == "1234545678781"
+    assert stdnum.th.tin.tin_type("1-2345-45678-78-1")? == "pin"
+    assert stdnum.th.tin.format("1-2345-45678-78-1")? == "1-2345-45678-78-1"
+}
+
+test "reference tn.mf" {
+    assert stdnum.tn.mf.validate("1234567/M/A/E/001")? == "1234567MAE001"
+    assert stdnum.tn.mf.is_valid("1234567/M/A/E/001")
+    assert !stdnum.tn.mf.is_valid("1219773U")
+    assert stdnum.tn.mf.compact("1234567/M/A/E/001")? == "1234567MAE001"
+    assert stdnum.tn.mf.format("1234567/M/A/E/001")? == "1234567/M/A/E/001"
+}
+
+test "reference tr.tckimlik" {
+    assert stdnum.tr.tckimlik.validate("17291716060")? == "17291716060"
+    assert stdnum.tr.tckimlik.is_valid("17291716060")
+    assert !stdnum.tr.tckimlik.is_valid("17291716050")
+    assert stdnum.tr.tckimlik.compact("17291716060")? == "17291716060"
+    assert stdnum.tr.tckimlik.calc_check_digits("172917160")? == "60"
+}
+
+test "reference tr.vkn" {
+    assert stdnum.tr.vkn.validate("4540536920")? == "4540536920"
+    assert stdnum.tr.vkn.is_valid("4540536920")
+    assert !stdnum.tr.vkn.is_valid("4540536921")
+    assert stdnum.tr.vkn.compact("4540536920")? == "4540536920"
+    assert stdnum.tr.vkn.calc_check_digit("454053692")? == "0"
+}
+
+test "reference tw.ubn" {
+    assert stdnum.tw.ubn.validate("00501503")? == "00501503"
+    assert stdnum.tw.ubn.is_valid("00501503")
+    assert !stdnum.tw.ubn.is_valid("00501502")
+    assert stdnum.tw.ubn.compact("00501503")? == "00501503"
+    assert stdnum.tw.ubn.calc_checksum("00501503")? == 0
+    assert stdnum.tw.ubn.format("00501503")? == "00501503"
+}

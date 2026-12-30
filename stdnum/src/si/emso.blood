@@ -1,0 +1,77 @@
+// Adapted from python-stdnum 2.2, si/emso.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2022 Blaž Bregar
+
+namespace stdnum.si.emso
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.clean(input, " ", 1024)?
+}
+
+/// Calculate the check digit.
+pub fn calc_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    let weights: Vec<i64> = stdnum.numbers([7i64, 6i64, 5i64, 4i64, 3i64, 2i64, 7i64, 6i64, 5i64, 4i64, 3i64, 2i64])
+    let acc1: i64 = 0
+    let seq3: str = input.clone()
+    let seq4: Vec<i64> = weights
+    for idx2 in 0..std.num.min(stdnum.size(seq3).to_u64(), seq4.len()) {
+        acc1 += (stdnum.decimal(stdnum.at(seq3, idx2.to_i64())?)? * seq4[idx2])
+    }
+    let total: i64 = acc1
+    return std.text.show(stdnum.modulo(stdnum.modulo((-total), 11i64), 10i64))
+}
+
+pub fn get_birth_date(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.si.emso.compact(input)?
+    let day: i64 = stdnum.decimal(stdnum.part(number, 0, 2i64))?
+    let month: i64 = stdnum.decimal(stdnum.part(number, 2i64, 4i64))?
+    let year: i64 = stdnum.decimal(stdnum.part(number, 4i64, 7i64))?
+    if year < 800i64 {
+        year = (year + 2000i64)
+    } else {
+        year = (year + 1000i64)
+    }
+    return stdnum.calendar(year, month, day)?
+}
+
+/// Get the person's birth gender ('M' or 'F').
+pub fn get_gender(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.si.emso.compact(input)?
+    if stdnum.decimal(stdnum.part(number, 9i64, 12i64))? < 500i64 {
+        return "M"
+    } else {
+        return "F"
+    }
+}
+
+/// Return (political) region from valid EMŠO.
+pub fn get_region(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.part(input, 7i64, 9i64)
+}
+
+/// Check if the number is a valid EMŠO number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.si.emso.compact(input)?
+    if stdnum.size(number) != 13i64 {
+        fail .InvalidLength
+    }
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    let _ = stdnum.si.emso.get_birth_date(number)?
+    if stdnum.si.emso.calc_check_digit(number)? != stdnum.at(number, -1i64)? {
+        fail .InvalidChecksum
+    }
+    return number
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.si.emso.compact(input)?
+}
+
+/// Check if the number provided is a valid ID.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

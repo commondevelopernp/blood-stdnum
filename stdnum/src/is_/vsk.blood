@@ -1,0 +1,31 @@
+// Adapted from python-stdnum 2.2, is_/vsk.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2015 Tuomas Toivonen
+
+namespace stdnum.is_.vsk
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = std.text.upper(stdnum.clean(input, " ", 1024)?)
+    if (number.starts_with("IS")) {
+        number = stdnum.part(number, 2i64, std.i64.MAX)
+    }
+    return number
+}
+
+/// Check if the number provided is a valid VAT number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.is_.vsk.compact(input)?
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if ((!(stdnum.numbers([5i64, 6i64])).contains(stdnum.size(number)))) {
+        fail .InvalidLength
+    }
+    return number
+}
+
+/// Check if the number provided is a valid VAT number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

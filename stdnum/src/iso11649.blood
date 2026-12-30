@@ -1,0 +1,38 @@
+// Adapted from python-stdnum 2.2, iso11649.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2018 Esben Toke Christensen
+
+namespace stdnum.iso11649
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return std.text.upper(stdnum.clean(input, " -.,/:", 1024)?)
+}
+
+/// Check if the number provided is a valid ISO 11649 structured creditor reference number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.iso11649.compact(input)?
+    if (((stdnum.size(number) < 5i64)) || ((stdnum.size(number) > 25i64))) {
+        fail .InvalidLength
+    }
+    if !((number.starts_with("RF"))) {
+        fail .InvalidFormat
+    }
+    let _ = stdnum.iso7064.mod_97_10.validate(stdnum.concat(stdnum.part(number, 4i64, std.i64.MAX), stdnum.part(number, 0, 4i64)))?
+    return number
+}
+
+/// Format the number provided for output.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.iso11649.compact(input)?
+    let acc1: Vec<str> = []
+    for idx2 in 0..std.num.max(0i64, (stdnum.size(number) - 0i64 + 4i64 - 1) / 4i64).to_u64() {
+        acc1.push(stdnum.part(number, (0i64 + idx2.to_i64() * 4i64), ((0i64 + idx2.to_i64() * 4i64) + 4i64)))
+    }
+    return std.text.join(acc1, " ")
+}
+
+/// Check if the number provided is a valid ISO 11649 structured creditor number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

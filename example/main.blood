@@ -1,0 +1,10 @@
+namespace consumer
+
+pub fn main() fails { stdnum.ValidationError, std.sys.IoError } {
+    provide { std.sys.Host } {
+        let dni = stdnum.es.dni.validate("54362315-K")?
+        let book = stdnum.isbn.format("9789024538270")?
+        let iban = stdnum.validate("iban", "GB82 WEST 1234 5698 7654 32")?
+        std.sys.Stdio.write_out("$dni\n$book\n$iban\n")?
+    }
+}

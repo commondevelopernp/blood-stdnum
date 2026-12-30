@@ -1,0 +1,28 @@
+// Adapted from python-stdnum 2.2, fi/veronumero.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2017 Holvi Payment Services Oy
+// Copyright (C) 2017 Arthur de Jong
+
+namespace stdnum.fi.veronumero
+
+/// Convert the Veronumero to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.clean(input, " ", 1024)?
+}
+
+/// Check if the number is a valid tax number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.fi.veronumero.compact(input)?
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if stdnum.size(number) != 12i64 {
+        fail .InvalidLength
+    }
+    return number
+}
+
+/// Check if the number is a valid tax number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

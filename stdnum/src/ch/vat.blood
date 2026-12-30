@@ -1,0 +1,38 @@
+// Adapted from python-stdnum 2.2, ch/vat.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2015 Arthur de Jong
+
+namespace stdnum.ch.vat
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.ch.uid.compact(input)?
+}
+
+/// Check if the number is a valid VAT number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.ch.vat.compact(input)?
+    if ((!(stdnum.numbers([15i64, 16i64])).contains(stdnum.size(number)))) {
+        fail .InvalidLength
+    }
+    let _ = stdnum.ch.uid.validate(stdnum.part(number, 0, 12i64))?
+    if ((!(stdnum.words(["MWST", "TVA", "IVA", "TPV"])).contains(stdnum.part(number, 12i64, std.i64.MAX)))) {
+        fail .InvalidComponent
+    }
+    return number
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.ch.vat.compact(input)?
+    return std.text.join([
+        stdnum.ch.uid.format(stdnum.part(number, 0, 12i64))?,
+        " ",
+        stdnum.part(number, 12i64, std.i64.MAX),
+    ], "")
+}
+
+/// Check if the number is a valid VAT number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

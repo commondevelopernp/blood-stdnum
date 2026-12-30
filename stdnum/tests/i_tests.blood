@@ -1,0 +1,318 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Examples and reference outputs from python-stdnum 2.2. See NOTICE.md.
+namespace stdnum.tests
+
+test "reference iban" {
+    assert stdnum.iban.validate("GR16 0110 1050 0000 1054 7023 795")? == "GR1601101050000010547023795"
+    assert stdnum.iban.is_valid("GR16 0110 1050 0000 1054 7023 795")
+    assert !stdnum.iban.is_valid("BExx435411161155")
+    assert stdnum.iban.compact("GR16 0110 1050 0000 1054 7023 795")? == "GR1601101050000010547023795"
+    assert stdnum.iban.calc_check_digits("GR16011010500000105470237")? == "32"
+    assert stdnum.iban.format("GR16 0110 1050 0000 1054 7023 795")? == "GR16 0110 1050 0000 1054 7023 795"
+}
+
+test "reference id.nik" {
+    assert stdnum.id.nik.validate("3171011708450001")? == "3171011708450001"
+    assert stdnum.id.nik.is_valid("3171011708450001")
+    assert !stdnum.id.nik.is_valid("31710117084500")
+    assert stdnum.id.nik.compact("3171011708450001")? == "3171011708450001"
+    assert stdnum.id.nik.get_birth_date("3171011708450001")? == "1945-08-17"
+}
+
+test "reference id.npwp" {
+    assert stdnum.id.npwp.validate("01.312.166.0-091.000")? == "013121660091000"
+    assert stdnum.id.npwp.is_valid("01.312.166.0-091.000")
+    assert !stdnum.id.npwp.is_valid("123456789")
+    assert stdnum.id.npwp.compact("01.312.166.0-091.000")? == "013121660091000"
+    assert stdnum.id.npwp.format("01.312.166.0-091.000")? == "01.312.166.0-091.000"
+}
+
+test "reference ie.pps" {
+    assert stdnum.ie.pps.validate("6433435F")? == "6433435F"
+    assert stdnum.ie.pps.is_valid("6433435F")
+    assert !stdnum.ie.pps.is_valid("6433435E")
+    assert stdnum.ie.pps.compact("6433435F")? == "6433435F"
+}
+
+test "reference ie.vat" {
+    assert stdnum.ie.vat.validate("IE 6433435F")? == "6433435F"
+    assert stdnum.ie.vat.is_valid("IE 6433435F")
+    assert !stdnum.ie.vat.is_valid("6433435E")
+    assert stdnum.ie.vat.compact("IE 6433435F")? == "6433435F"
+    assert stdnum.ie.vat.calc_check_digit("6433435")? == "F"
+    assert stdnum.ie.vat.convert("IE 6433435F")? == "6433435F"
+}
+
+test "reference il.hp" {
+    assert stdnum.il.hp.validate("516179157")? == "516179157"
+    assert stdnum.il.hp.is_valid("516179157")
+    assert !stdnum.il.hp.is_valid("516179150")
+    assert stdnum.il.hp.compact("516179157")? == "516179157"
+    assert stdnum.il.hp.format("516179157")? == "516179157"
+}
+
+test "reference il.idnr" {
+    assert stdnum.il.idnr.validate("3933742-3")? == "039337423"
+    assert stdnum.il.idnr.is_valid("3933742-3")
+    assert !stdnum.il.idnr.is_valid("3933742-2")
+    assert stdnum.il.idnr.compact("3933742-3")? == "039337423"
+    assert stdnum.il.idnr.format("3933742-3")? == "03933742-3"
+}
+
+test "reference imei" {
+    assert stdnum.imei.validate("35686800-004141-20")? == "3568680000414120"
+    assert stdnum.imei.is_valid("35686800-004141-20")
+    assert !stdnum.imei.is_valid("35-417803-685978-1")
+    assert stdnum.imei.compact("35686800-004141-20")? == "3568680000414120"
+    assert stdnum.imei.imei_type("35686800-004141-20")? == "IMEISV"
+    assert stdnum.imei.format("35686800-004141-20")? == "35-686800-004141-20"
+}
+
+test "reference imo" {
+    assert stdnum.imo.validate("IMO 9319466")? == "9319466"
+    assert stdnum.imo.is_valid("IMO 9319466")
+    assert !stdnum.imo.is_valid("8814274")
+    assert stdnum.imo.compact("IMO 9319466")? == "9319466"
+    assert stdnum.imo.calc_check_digit("931946")? == "6"
+    assert stdnum.imo.format("IMO 9319466")? == "IMO 9319466"
+}
+
+test "reference imsi" {
+    assert stdnum.imsi.validate("429011234567890")? == "429011234567890"
+    assert stdnum.imsi.is_valid("429011234567890")
+    assert !stdnum.imsi.is_valid("439011234567890")
+    assert stdnum.imsi.compact("429011234567890")? == "429011234567890"
+}
+
+test "reference in_.aadhaar" {
+    assert stdnum.in_.aadhaar.validate("234123412346")? == "234123412346"
+    assert stdnum.in_.aadhaar.is_valid("234123412346")
+    assert !stdnum.in_.aadhaar.is_valid("234123412347")
+    assert stdnum.in_.aadhaar.compact("234123412346")? == "234123412346"
+    assert stdnum.in_.aadhaar.format("234123412346")? == "2341 2341 2346"
+    assert stdnum.in_.aadhaar.mask("234123412346")? == "XXXX XXXX 2346"
+}
+
+test "reference in_.epic" {
+    assert stdnum.in_.epic.validate("WKH1186253")? == "WKH1186253"
+    assert stdnum.in_.epic.is_valid("WKH1186253")
+    assert !stdnum.in_.epic.is_valid("WKH118624")
+    assert stdnum.in_.epic.compact("WKH1186253")? == "WKH1186253"
+}
+
+test "reference in_.gstin" {
+    assert stdnum.in_.gstin.validate("27AAPFU0939F1ZV")? == "27AAPFU0939F1ZV"
+    assert stdnum.in_.gstin.is_valid("27AAPFU0939F1ZV")
+    assert !stdnum.in_.gstin.is_valid("27AAPFU0939F1Z")
+    assert stdnum.in_.gstin.compact("27AAPFU0939F1ZV")? == "27AAPFU0939F1ZV"
+    assert stdnum.in_.gstin.to_pan("27AAPFU0939F1ZV")? == "AAPFU0939F"
+}
+
+test "reference in_.pan" {
+    assert stdnum.in_.pan.validate("ACUPA7085R")? == "ACUPA7085R"
+    assert stdnum.in_.pan.is_valid("ACUPA7085R")
+    assert !stdnum.in_.pan.is_valid("ACUPA7085RR")
+    assert stdnum.in_.pan.compact("ACUPA7085R")? == "ACUPA7085R"
+    assert stdnum.in_.pan.mask("ACUPA7085R")? == "ACUPAXXXXR"
+}
+
+test "reference in_.vid" {
+    assert stdnum.in_.vid.validate("2341234123412341")? == "2341234123412341"
+    assert stdnum.in_.vid.is_valid("2341234123412341")
+    assert !stdnum.in_.vid.is_valid("2341234123412342")
+    assert stdnum.in_.vid.compact("2341234123412341")? == "2341234123412341"
+    assert stdnum.in_.vid.format("2341234123412341")? == "2341 2341 2341 2341"
+    assert stdnum.in_.vid.mask("2341234123412341")? == "XXXX XXXX XXXX 2341"
+}
+
+test "reference ir.kodemelli" {
+    assert stdnum.ir.kodemelli.validate("001-301713-6")? == "0013017136"
+    assert stdnum.ir.kodemelli.is_valid("001-301713-6")
+    assert !stdnum.ir.kodemelli.is_valid("0013017137")
+    assert stdnum.ir.kodemelli.compact("001-301713-6")? == "0013017136"
+    assert stdnum.ir.kodemelli.calc_check_digit("001301713")? == "6"
+    assert stdnum.ir.kodemelli.format("001-301713-6")? == "001-301713-6"
+}
+
+test "reference is_.kennitala" {
+    assert stdnum.is_.kennitala.validate("450401-3150")? == "4504013150"
+    assert stdnum.is_.kennitala.is_valid("450401-3150")
+    assert !stdnum.is_.kennitala.is_valid("530575-0299")
+    assert stdnum.is_.kennitala.compact("450401-3150")? == "4504013150"
+    assert stdnum.is_.kennitala.checksum("1201743399")? == 0
+    assert stdnum.is_.kennitala.format("450401-3150")? == "450401-3150"
+}
+
+test "reference is_.vsk" {
+    assert stdnum.is_.vsk.validate("IS 00621")? == "00621"
+    assert stdnum.is_.vsk.is_valid("IS 00621")
+    assert !stdnum.is_.vsk.is_valid("IS 0062199")
+    assert stdnum.is_.vsk.compact("IS 00621")? == "00621"
+}
+
+test "reference isan" {
+    assert stdnum.isan.validate("000000018947000000000000")? == "000000018947000000000000"
+    assert stdnum.isan.is_valid("000000018947000000000000")
+    assert !stdnum.isan.is_valid("0000-0001-8CFA-0000-A-0000-0000-K")
+    assert stdnum.isan.compact("000000018947000000000000")? == "000000018947000000000000"
+    assert stdnum.isan.format("000000018947000000000000")? == "0000-0001-8947-0000-8-0000-0000-D"
+    assert stdnum.isan.to_xml("000000018947000000000000")? == "<ISAN root=\"0000-0001-8947\" episode=\"0000\" version=\"0000-0000\" />"
+    assert stdnum.isan.to_urn("000000018947000000000000")? == "URN:ISAN:0000-0001-8947-0000-8-0000-0000-D"
+}
+
+test "reference isbn" {
+    assert stdnum.isbn.validate("978-9024538270")? == "9789024538270"
+    assert stdnum.isbn.is_valid("978-9024538270")
+    assert !stdnum.isbn.is_valid("978-9024538271")
+    assert stdnum.isbn.compact("978-9024538270")? == "9789024538270"
+    assert stdnum.isbn.isbn_type("978-9024538270")? == "ISBN13"
+    assert stdnum.isbn.to_isbn13("978-9024538270")? == "978-9024538270"
+    assert stdnum.isbn.to_isbn10("978-9024538270")? == "9024538270"
+    assert stdnum.isbn.format("978-9024538270")? == "978-90-245-3827-0"
+}
+
+test "reference isil" {
+    assert stdnum.isil.validate("IT-RM0267")? == "IT-RM0267"
+    assert stdnum.isil.is_valid("IT-RM0267")
+    assert !stdnum.isil.is_valid("WW-RM0267")
+    assert stdnum.isil.compact("IT-RM0267")? == "IT-RM0267"
+    assert stdnum.isil.format("IT-RM0267")? == "IT-RM0267"
+}
+
+test "reference isin" {
+    assert stdnum.isin.validate("US0378331005")? == "US0378331005"
+    assert stdnum.isin.is_valid("US0378331005")
+    assert !stdnum.isin.is_valid("US0378331003")
+    assert stdnum.isin.compact("US0378331005")? == "US0378331005"
+    assert stdnum.isin.calc_check_digit("US037833100")? == "5"
+}
+
+test "reference ismn" {
+    assert stdnum.ismn.validate("979-0-3452-4680-5")? == "9790345246805"
+    assert stdnum.ismn.is_valid("979-0-3452-4680-5")
+    assert !stdnum.ismn.is_valid("9790060115614")
+    assert stdnum.ismn.compact("979-0-3452-4680-5")? == "9790345246805"
+    assert stdnum.ismn.ismn_type("979-0-3452-4680-5")? == "ISMN13"
+    assert stdnum.ismn.to_ismn13("979-0-3452-4680-5")? == "979-0-3452-4680-5"
+    assert stdnum.ismn.format("979-0-3452-4680-5")? == "979-0-3452-4680-5"
+}
+
+test "reference isni" {
+    assert stdnum.isni.validate("0000 0001 2281 955X")? == "000000012281955X"
+    assert stdnum.isni.is_valid("0000 0001 2281 955X")
+    assert !stdnum.isni.is_valid("0000 0001 1111 955X")
+    assert stdnum.isni.compact("0000 0001 2281 955X")? == "000000012281955X"
+    assert stdnum.isni.format("0000 0001 2281 955X")? == "0000 0001 2281 955X"
+}
+
+test "reference iso11649" {
+    assert stdnum.iso11649.validate("RF18 5390 0754 7034")? == "RF18539007547034"
+    assert stdnum.iso11649.is_valid("RF18 5390 0754 7034")
+    assert !stdnum.iso11649.is_valid("RF17 5390 0754 7034")
+    assert stdnum.iso11649.compact("RF18 5390 0754 7034")? == "RF18539007547034"
+    assert stdnum.iso11649.format("RF18 5390 0754 7034")? == "RF18 5390 0754 7034"
+}
+
+test "reference iso6346" {
+    assert stdnum.iso6346.validate("csqu3054383")? == "CSQU3054383"
+    assert stdnum.iso6346.is_valid("csqu3054383")
+    assert !stdnum.iso6346.is_valid("CSQU3054384")
+    assert stdnum.iso6346.compact("csqu3054383")? == "CSQU3054383"
+    assert stdnum.iso6346.calc_check_digit("CSQU305438")? == "3"
+    assert stdnum.iso6346.format("csqu3054383")? == "CSQU 305438 3"
+}
+
+test "reference iso7064.mod_11_10" {
+    assert stdnum.iso7064.mod_11_10.validate("794623")? == "794623"
+    assert stdnum.iso7064.mod_11_10.is_valid("794623")
+    assert !stdnum.iso7064.mod_11_10.is_valid("79462")
+    assert stdnum.iso7064.mod_11_10.checksum("794623")? == 1
+    assert stdnum.iso7064.mod_11_10.calc_check_digit("79462")? == "3"
+}
+
+test "reference iso7064.mod_11_2" {
+    assert stdnum.iso7064.mod_11_2.validate("07940")? == "07940"
+    assert stdnum.iso7064.mod_11_2.is_valid("07940")
+    assert !stdnum.iso7064.mod_11_2.is_valid("0794")
+    assert stdnum.iso7064.mod_11_2.checksum("07940")? == 1
+    assert stdnum.iso7064.mod_11_2.calc_check_digit("0794")? == "0"
+}
+
+test "reference iso7064.mod_37_2" {
+    assert stdnum.iso7064.mod_37_2.validate("G123489654321Y")? == "G123489654321Y"
+    assert stdnum.iso7064.mod_37_2.is_valid("G123489654321Y")
+    assert !stdnum.iso7064.mod_37_2.is_valid("G123489654321")
+    assert stdnum.iso7064.mod_37_2.checksum("G123489654321Y")? == 1
+    assert stdnum.iso7064.mod_37_2.calc_check_digit("G123489654321")? == "Y"
+}
+
+test "reference iso7064.mod_37_36" {
+    assert stdnum.iso7064.mod_37_36.validate("A12425GABC1234002M")? == "A12425GABC1234002M"
+    assert stdnum.iso7064.mod_37_36.is_valid("A12425GABC1234002M")
+    assert !stdnum.iso7064.mod_37_36.is_valid("A12425GABC1234002")
+    assert stdnum.iso7064.mod_37_36.checksum("A12425GABC1234002M")? == 1
+    assert stdnum.iso7064.mod_37_36.calc_check_digit("A12425GABC1234002")? == "M"
+}
+
+test "reference iso7064.mod_97_10" {
+    assert stdnum.iso7064.mod_97_10.validate("9999123456789012141490")? == "9999123456789012141490"
+    assert stdnum.iso7064.mod_97_10.is_valid("9999123456789012141490")
+    assert !stdnum.iso7064.mod_97_10.is_valid("99991234567890121414")
+    assert stdnum.iso7064.mod_97_10.checksum("9999123456789012141490")? == 1
+    assert stdnum.iso7064.mod_97_10.calc_check_digits("99991234567890121414")? == "90"
+}
+
+test "reference isrc" {
+    assert stdnum.isrc.validate("US-SKG-19-12345")? == "USSKG1912345"
+    assert stdnum.isrc.is_valid("US-SKG-19-12345")
+    assert !stdnum.isrc.is_valid("XX-SKG-19-12345")
+    assert stdnum.isrc.compact("US-SKG-19-12345")? == "USSKG1912345"
+    assert stdnum.isrc.format("US-SKG-19-12345")? == "US-SKG-19-12345"
+}
+
+test "reference issn" {
+    assert stdnum.issn.validate("0024-9319")? == "00249319"
+    assert stdnum.issn.is_valid("0024-9319")
+    assert !stdnum.issn.is_valid("0032147X")
+    assert stdnum.issn.compact("0024-9319")? == "00249319"
+    assert stdnum.issn.calc_check_digit("0024931")? == "9"
+    assert stdnum.issn.format("0024-9319")? == "0024-9319"
+    assert stdnum.issn.to_ean("0024-9319")? == "9770024931000"
+}
+
+test "reference it.aic" {
+    assert stdnum.it.aic.validate("000307052")? == "000307052"
+    assert stdnum.it.aic.is_valid("000307052")
+    assert !stdnum.it.aic.is_valid("009CV$$")
+    assert stdnum.it.aic.compact("000307052")? == "000307052"
+    assert stdnum.it.aic.from_base32("000307052")? == "100892834"
+    assert stdnum.it.aic.to_base32("000307052")? == "009CVD"
+    assert stdnum.it.aic.calc_check_digit("00030705")? == "2"
+    assert stdnum.it.aic.validate_base10("000307052")? == "000307052"
+    assert stdnum.it.aic.validate_base32("009CVD")? == "000307052"
+}
+
+test "reference it.codicefiscale" {
+    assert stdnum.it.codicefiscale.validate("RCCMNL83S18D969H")? == "RCCMNL83S18D969H"
+    assert stdnum.it.codicefiscale.is_valid("RCCMNL83S18D969H")
+    assert !stdnum.it.codicefiscale.is_valid("RCCMNL83S18D969")
+    assert stdnum.it.codicefiscale.compact("RCCMNL83S18D969H")? == "RCCMNL83S18D969H"
+    assert stdnum.it.codicefiscale.calc_check_digit("RCCMNL83S18D969")? == "H"
+    assert stdnum.it.codicefiscale.get_birth_date("RCCMNL83S18D969H")? == "1983-11-18"
+    assert stdnum.it.codicefiscale.get_gender("RCCMNL83S18D969H")? == "M"
+}
+
+test "reference it.iva" {
+    assert stdnum.it.iva.validate("IT 00743110157")? == "00743110157"
+    assert stdnum.it.iva.is_valid("IT 00743110157")
+    assert !stdnum.it.iva.is_valid("00743110158")
+    assert stdnum.it.iva.compact("IT 00743110157")? == "00743110157"
+}
+
+test "reference iso9362" {
+    assert stdnum.iso9362.validate("AGRIFRPP882")? == "AGRIFRPP882"
+    assert stdnum.iso9362.is_valid("AGRIFRPP882")
+    assert !stdnum.iso9362.is_valid("AGRIFRPP8")
+    assert stdnum.iso9362.compact("AGRIFRPP882")? == "AGRIFRPP882"
+    assert stdnum.iso9362.format("AGRIFRPP882")? == "AGRIFRPP882"
+}

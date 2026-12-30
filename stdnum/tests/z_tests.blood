@@ -1,0 +1,24 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Examples and reference outputs from python-stdnum 2.2. See NOTICE.md.
+namespace stdnum.tests
+
+test "reference za.idnr" {
+    provide { std.sys.Clock.Live } {
+        assert stdnum.za.idnr.validate("7503305044089")? == "7503305044089"
+        assert stdnum.za.idnr.is_valid("7503305044089")
+        assert !stdnum.za.idnr.is_valid("8503305044089")
+        assert stdnum.za.idnr.compact("7503305044089")? == "7503305044089"
+        assert stdnum.za.idnr.get_birth_date("7503305044089")? == "1975-03-30"
+        assert stdnum.za.idnr.get_gender("7503305044089")? == "M"
+        assert stdnum.za.idnr.get_citizenship("7503305044089")? == "citizen"
+        assert stdnum.za.idnr.format("7503305044089")? == "750330 5044 08 9"
+    }
+}
+
+test "reference za.tin" {
+    assert stdnum.za.tin.validate("0001339050")? == "0001339050"
+    assert stdnum.za.tin.is_valid("0001339050")
+    assert !stdnum.za.tin.is_valid("2449/494/16/0")
+    assert stdnum.za.tin.compact("0001339050")? == "0001339050"
+    assert stdnum.za.tin.format("0001339050")? == "0001339050"
+}

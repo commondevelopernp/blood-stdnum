@@ -1,0 +1,60 @@
+// Adapted from python-stdnum 2.2, es/cups.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2016 David García Garzón
+// Copyright (C) 2016 Arthur de Jong
+
+namespace stdnum.es.cups
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return std.text.upper(stdnum.clean(input, " -", 1024)?)
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.es.cups.compact(input)?
+    return (std.text.join(stdnum.words([stdnum.part(number, 0, 2i64), stdnum.part(number, 2i64, 6i64), stdnum.part(number, 6i64, 10i64), stdnum.part(number, 10i64, 14i64), stdnum.part(number, 14i64, 18i64), stdnum.part(number, 18i64, 20i64), stdnum.part(number, 20i64, std.i64.MAX)]), " ")).trim()
+}
+
+/// Calculate the check digits for the number.
+pub fn calc_check_digits(input: str) -> str fails { stdnum.ValidationError } {
+    let alphabet: str = "TRWAGMYFPDXBNJZSQVHLCKE"
+    let v_check0: i64 = (stdnum.remainder(stdnum.part(input, 2i64, 18i64), 529i64)? / 23i64)
+    let v_check1: i64 = stdnum.modulo(stdnum.remainder(stdnum.part(input, 2i64, 18i64), 529i64)?, 23i64)
+    return stdnum.concat(stdnum.at(alphabet, v_check0)?, stdnum.at(alphabet, v_check1)?)
+}
+
+/// Check if the number provided is a valid CUPS.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let v_pnumber: str = ""
+    let v_ptype: str = ""
+    let number: str = stdnum.es.cups.compact(input)?
+    if ((!(stdnum.numbers([20i64, 22i64])).contains(stdnum.size(number)))) {
+        fail .InvalidLength
+    }
+    if stdnum.part(number, 0, 2i64) != "ES" {
+        fail .InvalidComponent
+    }
+    if !(stdnum.isdigits(stdnum.part(number, 2i64, 18i64))) {
+        fail .InvalidFormat
+    }
+    if stdnum.size(number) == 22i64 {
+        v_pnumber = stdnum.at(number, 20i64)?
+        v_ptype = stdnum.at(number, 21i64)?
+        if !(stdnum.isdigits(v_pnumber)) {
+            fail .InvalidFormat
+        }
+        if !("FPRCXYZ").contains(v_ptype) {
+            fail .InvalidFormat
+        }
+    }
+    if stdnum.es.cups.calc_check_digits(number)? != stdnum.part(number, 18i64, 20i64) {
+        fail .InvalidChecksum
+    }
+    return number
+}
+
+/// Check if the number provided is a valid CUPS.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

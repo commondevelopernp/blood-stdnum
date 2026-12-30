@@ -1,0 +1,49 @@
+// Adapted from python-stdnum 2.2, mu/nid.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2018 Arthur de Jong
+
+namespace stdnum.mu.nid
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return std.text.upper(stdnum.clean(input, " ", 1024)?)
+}
+
+/// Calculate the check digit for the number.
+pub fn calc_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    let acc1: i64 = 0
+    let seq3: str = stdnum.part(input, 0, 13i64)
+    for idx2 in 0..stdnum.size(seq3).to_u64() {
+        acc1 += ((14i64 - (idx2.to_i64() + 0i64)) * stdnum.index("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ", stdnum.at(seq3, idx2.to_i64())?)?)
+    }
+    let check: i64 = acc1
+    return stdnum.at("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ", stdnum.modulo((17i64 - check), 17i64))?
+}
+
+pub fn _get_date(input: str) -> str fails { stdnum.ValidationError } {
+    let day: i64 = stdnum.decimal(stdnum.part(input, 1i64, 3i64))?
+    let month: i64 = stdnum.decimal(stdnum.part(input, 3i64, 5i64))?
+    let year: i64 = stdnum.decimal(stdnum.part(input, 5i64, 7i64))?
+    return stdnum.calendar((year + 2000i64), month, day)?
+}
+
+/// Check if the number is a valid ID number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.mu.nid.compact(input)?
+    if stdnum.size(number) != 14i64 {
+        fail .InvalidLength
+    }
+    if stdnum.captures(r"^[A-Z][0-9]+[0-9A-Z]$", number).is_empty() {
+        fail .InvalidFormat
+    }
+    if stdnum.mu.nid.calc_check_digit(number)? != stdnum.at(number, -1i64)? {
+        fail .InvalidChecksum
+    }
+    let _ = stdnum.mu.nid._get_date(number)?
+    return number
+}
+
+/// Check if the number provided is a valid RFC.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

@@ -1,0 +1,37 @@
+// Adapted from python-stdnum 2.2, kr/brn.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2020 Leandro Regueiro
+// Copyright (C) 2020 Arthur de Jong
+
+namespace stdnum.kr.brn
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.clean(input, " -", 1024)?
+}
+
+/// Check if the number is a valid South Korea BRN number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.kr.brn.compact(input)?
+    if stdnum.size(number) != 10i64 {
+        fail .InvalidLength
+    }
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if (((stdnum.part(number, 0, 3i64) < "101")) || ((stdnum.part(number, 3i64, 5i64) == "00")) || ((stdnum.part(number, 5i64, -1i64) == "0000"))) {
+        fail .InvalidComponent
+    }
+    return number
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.kr.brn.compact(input)?
+    return std.text.join(stdnum.words([stdnum.part(number, 0, 3i64), stdnum.part(number, 3i64, 5i64), stdnum.part(number, 5i64, std.i64.MAX)]), "-")
+}
+
+/// Check if the number is a valid South Korea BRN number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

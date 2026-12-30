@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+namespace stdnum.online
+
+/// Host-provided transport. The host owns TLS, timeouts, sessions and decoding.
+pub enum NetworkError { Unavailable, MalformedResponse }
+pub enum Protocol { JsonGet, JsonPost, Soap, Form }
+
+pub struct Request {
+    protocol: Protocol,
+    url: str,
+    operation: str,
+    fields: Map<str, str>,
+}
+
+pub service Gateway {
+    fn send(request: Request) -> Vec<Map<str, str>> fails { NetworkError }
+}
+
+pub fn rows(protocol: Protocol, url: str, operation: str, move fields: Map<str, str>) -> Vec<Map<str, str>> needs { Gateway } fails { NetworkError } {
+    Gateway.send(Request { protocol: protocol.clone(), url: url.clone(), operation: operation.clone(), fields: move fields })?
+}
+
+pub fn first(protocol: Protocol, url: str, operation: str, move fields: Map<str, str>) -> Map<str, str> needs { Gateway } fails { NetworkError } {
+    let data = rows(protocol, url, operation, move fields)?
+    data.get_cloned(0) ?? Map.new()
+}

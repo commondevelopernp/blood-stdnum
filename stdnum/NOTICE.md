@@ -1,0 +1,166 @@
+# Autoría y licencia
+
+Autor y mantenedor del port nativo en Blood — Nicolás Porchia.
+
+Proyecto original — python-stdnum, de Arthur de Jong y colaboradores.
+
+SPDX-License-Identifier — LGPL-2.1-or-later
+
+Este port deriva de [python-stdnum 2.2](https://github.com/arthurdejong/python-stdnum/tree/5d4a10ac3b3af81ebb4c30081f78073fc5b1f349). Se distribuye bajo la GNU Lesser General Public License, versión 2.1 o posterior. En [COPYING](COPYING) se incluye el texto completo.
+
+El 30 de diciembre de 2026 se adaptaron los algoritmos y las pruebas a Blood. La adaptación incluye traducción asistida por herramientas, cambios manuales de tipos y control de flujo, acceso a los registros en memoria, un registro de módulos y una interfaz para que la aplicación proporcione las consultas externas. El código fuente se entrega en su totalidad. Los registros proceden de los archivos de datos de la revisión de referencia. Se conservan sus [notas de origen](SOURCES.md).
+
+Las cabeceras de los módulos indican las atribuciones de origen. La siguiente relación incluye los avisos de los módulos Python y los doctests usados como referencia. El paquete oficial regex de Blood se resuelve por separado mediante el manifiesto y conserva su propia licencia.
+
+## Avisos originales
+
+- Copyright (C) 2008-2011 B2CK
+- Copyright (C) 2008-2011 Cédric Krier
+- Copyright (C) 2009 Mariano Reingart
+- Copyright (C) 2009-2013 Emanuele Rocca
+- Copyright (C) 2010, 2011, 2012, 2013 Arthur de Jong
+- Copyright (C) 2010, 2011, 2013 Arthur de Jong
+- Copyright (C) 2010, 2012 Arthur de Jong
+- Copyright (C) 2010, 2013 Arthur de Jong
+- Copyright (C) 2010-2015 Arthur de Jong
+- Copyright (C) 2010-2017 Arthur de Jong
+- Copyright (C) 2010-2019 Arthur de Jong
+- Copyright (C) 2010-2022 Arthur de Jong
+- Copyright (C) 2010-2023 Arthur de Jong
+- Copyright (C) 2010-2024 Arthur de Jong
+- Copyright (C) 2010-2025 Arthur de Jong
+- Copyright (C) 2010-2026 Arthur de Jong
+- Copyright (C) 2011 Jussi Judin
+- Copyright (C) 2011 Sebastián Marró
+- Copyright (C) 2011-2015 Arthur de Jong
+- Copyright (C) 2011-2016 Arthur de Jong
+- Copyright (C) 2011-2017 Arthur de Jong
+- Copyright (C) 2011-2018 Arthur de Jong
+- Copyright (C) 2011-2022 Arthur de Jong
+- Copyright (C) 2011-2025 Arthur de Jong
+- Copyright (C) 2012 Arthur de Jong
+- Copyright (C) 2012, 2013 Arthur de Jong
+- Copyright (C) 2012-2015 Arthur de Jong
+- Copyright (C) 2012-2016 Arthur de Jong
+- Copyright (C) 2012-2017 Arthur de Jong
+- Copyright (C) 2012-2018 Arthur de Jong
+- Copyright (C) 2012-2019 Arthur de Jong
+- Copyright (C) 2012-2020 Arthur de Jong
+- Copyright (C) 2012-2021 Arthur de Jong
+- Copyright (C) 2012-2023 Arthur de Jong
+- Copyright (C) 2012-2025 Arthur de Jong
+- Copyright (C) 2012-2026 Arthur de Jong
+- Copyright (C) 2013 Arthur de Jong
+- Copyright (C) 2013, 2014 Arthur de Jong
+- Copyright (C) 2013-2017 Arthur de Jong
+- Copyright (C) 2013-2022 Arthur de Jong
+- Copyright (C) 2013-2025 Arthur de Jong
+- Copyright (C) 2014 Arthur de Jong
+- Copyright (C) 2014 Augusto Destrero
+- Copyright (C) 2014 Denis Krienbuehl
+- Copyright (C) 2014 Jiangge Zhang
+- Copyright (C) 2014 Jonathan Finlay
+- Copyright (C) 2014 Lifealike Ltd
+- Copyright (C) 2014 Olivier Dony
+- Copyright (C) 2014 Openlabs Technologies & Consulting (P) Limited
+- Copyright (C) 2014 Tomas Thor Jonsson
+- Copyright (C) 2014-2016 Sergi Almacellas Abellana
+- Copyright (C) 2014-2017 Arthur de Jong
+- Copyright (C) 2014-2020 Arthur de Jong
+- Copyright (C) 2014-2021 Arthur de Jong
+- Copyright (C) 2015 Arthur de Jong
+- Copyright (C) 2015 Dariusz Choruzy
+- Copyright (C) 2015 Holvi Payment Services Oy
+- Copyright (C) 2015 Lifealike Ltd
+- Copyright (C) 2015 Lionel Elie Mamane
+- Copyright (C) 2015 Tomas Karasek
+- Copyright (C) 2015 Tuomas Toivonen
+- Copyright (C) 2015-2017 Arthur de Jong
+- Copyright (C) 2015-2019 Arthur de Jong
+- Copyright (C) 2015-2022 Arthur de Jong
+- Copyright (C) 2015-2023 Arthur de Jong
+- Copyright (C) 2015-2024 Arthur de Jong
+- Copyright (C) 2015-2025 Arthur de Jong
+- Copyright (C) 2015-2026 Arthur de Jong
+- Copyright (C) 2016 Arthur de Jong
+- Copyright (C) 2016 David García Garzón
+- Copyright (C) 2016 Dimitri Papadopoulos
+- Copyright (C) 2016 Luciano Rossi
+- Copyright (C) 2016 Vincent Bastos
+- Copyright (C) 2016 Yoann Aubineau
+- Copyright (C) 2016-2017 Arthur de Jong
+- Copyright (C) 2016-2021 Dimitri Papadopoulos
+- Copyright (C) 2016-2024 Arthur de Jong
+- Copyright (C) 2016-2025 Arthur de Jong
+- Copyright (C) 2016-2026 Arthur de Jong
+- Copyright (C) 2017 Arthur de Jong
+- Copyright (C) 2017 Holvi Payment Services
+- Copyright (C) 2017 Holvi Payment Services Oy
+- Copyright (C) 2017 Srikanth L
+- Copyright (C) 2017 Srikanth Lakshmanan
+- Copyright (C) 2017-2022 Arthur de Jong
+- Copyright (C) 2017-2025 Arthur de Jong
+- Copyright (C) 2018 Arthur de Jong
+- Copyright (C) 2018 Esben Toke Christensen
+- Copyright (C) 2018 Gerard Dalmau
+- Copyright (C) 2018 Ilya Vihtinsky
+- Copyright (C) 2018-2019 Arthur de Jong
+- Copyright (C) 2018-2020 Arthur de Jong
+- Copyright (C) 2018-2025 Arthur de Jong
+- Copyright (C) 2019 Alan Hettinger
+- Copyright (C) 2019 Arthur de Jong
+- Copyright (C) 2019 Dimitri Papadopoulos
+- Copyright (C) 2019 Kurt Keller
+- Copyright (C) 2019 Leandro Regueiro
+- Copyright (C) 2019 Sergi Almacellas Abellaan
+- Copyright (C) 2019 Sergi Almacellas Abellana
+- Copyright (C) 2019-2025 Arthur de Jong
+- Copyright (C) 2020 Aleksi Hoffman
+- Copyright (C) 2020 Arthur de Jong
+- Copyright (C) 2020 Fabrizio Montanari
+- Copyright (C) 2020 Holvi Payment Services
+- Copyright (C) 2020 Leandro Regueiro
+- Copyright (C) 2020 Leon Sandøy
+- Copyright (C) 2020 Matthias Schmid
+- Copyright (C) 2020-2024 Dimitrios Josef Moustos
+- Copyright (C) 2020-2025 Arthur de Jong
+- Copyright (C) 2021 Arthur de Jong
+- Copyright (C) 2021 David Vaz
+- Copyright (C) 2021 Gaurav Chauhan
+- Copyright (C) 2021 Michele Ciccozzi
+- Copyright (C) 2021 Nuno André Novo
+- Copyright (C) 2021 Piruin Panichphol
+- Copyright (C) 2021-2022 Cédric Krier
+- Copyright (C) 2021-2024 Arthur de Jong
+- Copyright (C) 2022 Arthur de Jong
+- Copyright (C) 2022 Blaž Bregar
+- Copyright (C) 2022 Leandro Regueiro
+- Copyright (C) 2022 Petr Přikryl
+- Copyright (C) 2022 Syed Haseeb Shah
+- Copyright (C) 2023 Arthur de Jong
+- Copyright (C) 2023 Blaž Bregar
+- Copyright (C) 2023 Cédric Krier
+- Copyright (C) 2023 Daniel Weber
+- Copyright (C) 2023 Jeff Horemans
+- Copyright (C) 2023 Leandro Regueiro
+- Copyright (C) 2023 Sergi Almacellas Abellana
+- Copyright (C) 2023 Víctor Ramos
+- Copyright (C) 2023 Ömer Boratav
+- Copyright (C) 2023-2024 Jeff Horemans
+- Copyright (C) 2024 Arthur de Jong
+- Copyright (C) 2024 Atul Deolekar
+- Copyright (C) 2024 Ivan Stavropoltsev
+- Copyright (C) 2024 Jeff Horemans
+- Copyright (C) 2024 Olly Middleton
+- Copyright (C) 2024 Quique Porta
+- Copyright (C) 2025 Arthur de Jong
+- Copyright (C) 2025 Cédric Krier
+- Copyright (C) 2025 Fabien Michel
+- Copyright (C) 2025 Holvi Payment Services Oy
+- Copyright (C) 2025 Luca Sicurello
+- Copyright (C) 2026 Abolfazl Ranjbaran
+- Copyright (C) 2026 Arthur de Jong
+- Copyright (C) 2026 Devashish Moghe
+- Copyright (C) 2026 Jon Arnfred
+- Copyright (C) 2026 M J Anthony
+- Copyright (C) 2026 Praveen Khanna

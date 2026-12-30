@@ -1,0 +1,36 @@
+// Adapted from python-stdnum 2.2, fo/vn.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2022 Leandro Regueiro
+
+namespace stdnum.fo.vn
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = std.text.upper(stdnum.clean(input, " -.", 1024)?)
+    if (number.starts_with("FO")) {
+        return stdnum.part(number, 2i64, std.i64.MAX)
+    }
+    return number
+}
+
+/// Check if the number is a valid Faroe Islands V-number number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.fo.vn.compact(input)?
+    if stdnum.size(number) != 6i64 {
+        fail .InvalidLength
+    }
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    return number
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.fo.vn.compact(input)?
+}
+
+/// Check if the number is a valid Faroe Islands V-number number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

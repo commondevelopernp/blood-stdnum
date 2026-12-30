@@ -1,0 +1,54 @@
+// Adapted from python-stdnum 2.2, isil.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2011-2022 Arthur de Jong
+
+namespace stdnum.isil
+
+/// Convert the ISIL to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.clean(input, "", 1024)?
+}
+
+pub fn _is_known_agency(arg_agency: str) -> bool fails { stdnum.ValidationError } {
+    return !stdnum.numdb.lookup("isil", stdnum.concat(std.text.upper(arg_agency), "$$")).is_empty()
+}
+
+/// Check if the number provided is a valid ISIL.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.isil.compact(input)?
+    let acc1: bool = true
+    let seq3: str = number
+    for idx2 in 0..stdnum.size(seq3).to_u64() {
+        if !((((stdnum.words(["3", "D", "6", "Z", "d", "P", "9", "K", "I", "O",
+        "o", "a", "c", "V", "s", "y", "5", "7", "R", "T",
+        "1", "B", "8", "L", "i", "M", "S", "G", "F", "j",
+        "k", "W", "0", "w", "E", "h", "H", "U", "m", "p",
+        "Y", "Q", "t", "x", "g", "/", "z", "q", "l", "n",
+        "u", ":", "f", "N", "2", "A", "b", "r", "X", "v",
+        "C", "-", "J", "4", "e"])).contains(stdnum.at(seq3, idx2.to_i64())?)))) { acc1 = false; break }
+    }
+    if !(acc1) {
+        fail .InvalidFormat
+    }
+    if stdnum.size(number) > 15i64 {
+        fail .InvalidLength
+    }
+    if !(stdnum.isil._is_known_agency(((number.split("-")).get_cloned(0i64.to_u64()) ?? { fail .InvalidLength }))?) {
+        fail .InvalidComponent
+    }
+    return number
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    let n = compact(input)?
+    let pos = n.find("-") ?? { return n.clone() }
+    let a = n[0..pos].clone()
+    if _is_known_agency(a)? { return stdnum.concat(std.text.upper(a), n[pos..n.len()]) }
+    return n
+}
+
+/// Check if the number provided is a valid ISIL.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

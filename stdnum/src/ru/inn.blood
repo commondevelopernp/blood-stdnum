@@ -1,0 +1,70 @@
+// Adapted from python-stdnum 2.2, ru/inn.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2015 Arthur de Jong
+
+namespace stdnum.ru.inn
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.clean(input, " ", 1024)?
+}
+
+/// Calculate the check digit for the 10-digit ИНН for organisations.
+pub fn calc_company_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    let weights: Vec<i64> = stdnum.numbers([2i64, 4i64, 10i64, 3i64, 5i64, 9i64, 4i64, 6i64, 8i64])
+    let acc1: i64 = 0
+    let seq3: Vec<i64> = weights
+    let seq4: str = input.clone()
+    for idx2 in 0..std.num.min(seq3.len(), stdnum.size(seq4).to_u64()) {
+        acc1 += (seq3[idx2] * stdnum.decimal(stdnum.at(seq4, idx2.to_i64())?)?)
+    }
+    return std.text.show(stdnum.modulo(stdnum.modulo(acc1, 11i64), 10i64))
+}
+
+/// Calculate the check digits for the 12-digit personal ИНН.
+pub fn calc_personal_check_digits(input: str) -> str fails { stdnum.ValidationError } {
+    let weights: Vec<i64> = stdnum.numbers([7i64, 2i64, 4i64, 10i64, 3i64, 5i64, 9i64, 4i64, 6i64, 8i64])
+    let acc1: i64 = 0
+    let seq3: Vec<i64> = weights
+    let seq4: str = input.clone()
+    for idx2 in 0..std.num.min(seq3.len(), stdnum.size(seq4).to_u64()) {
+        acc1 += (seq3[idx2] * stdnum.decimal(stdnum.at(seq4, idx2.to_i64())?)?)
+    }
+    let v_d1: str = std.text.show(stdnum.modulo(stdnum.modulo(acc1, 11i64), 10i64))
+    weights = stdnum.numbers([3i64, 7i64, 2i64, 4i64, 10i64, 3i64, 5i64, 9i64, 4i64, 6i64, 8i64])
+    let acc5: i64 = 0
+    let seq7: Vec<i64> = weights
+    let seq8: str = stdnum.concat(stdnum.part(input, 0, 10i64), v_d1)
+    for idx6 in 0..std.num.min(seq7.len(), stdnum.size(seq8).to_u64()) {
+        acc5 += (seq7[idx6] * stdnum.decimal(stdnum.at(seq8, idx6.to_i64())?)?)
+    }
+    let v_d2: str = std.text.show(stdnum.modulo(stdnum.modulo(acc5, 11i64), 10i64))
+    return stdnum.concat(v_d1, v_d2)
+}
+
+/// Check if the number is a valid ИНН.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.ru.inn.compact(input)?
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if stdnum.size(number) == 10i64 {
+        if stdnum.ru.inn.calc_company_check_digit(number)? != stdnum.at(number, -1i64)? {
+            fail .InvalidChecksum
+        }
+    } else {
+        if stdnum.size(number) == 12i64 {
+            if stdnum.ru.inn.calc_personal_check_digits(number)? != stdnum.part(number, -2i64, std.i64.MAX) {
+                fail .InvalidChecksum
+            }
+        } else {
+            fail .InvalidLength
+        }
+    }
+    return number
+}
+
+/// Check if the number is a valid ИНН.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

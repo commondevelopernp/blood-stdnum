@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Examples and reference outputs from python-stdnum 2.2. See NOTICE.md.
+namespace stdnum.tests
+
+test "reference hr.oib" {
+    assert stdnum.hr.oib.validate("HR 33392005961")? == "33392005961"
+    assert stdnum.hr.oib.is_valid("HR 33392005961")
+    assert !stdnum.hr.oib.is_valid("33392005962")
+    assert stdnum.hr.oib.compact("HR 33392005961")? == "33392005961"
+}
+
+test "reference hu.anum" {
+    assert stdnum.hu.anum.validate("HU-12892312")? == "12892312"
+    assert stdnum.hu.anum.is_valid("HU-12892312")
+    assert !stdnum.hu.anum.is_valid("HU-12892313")
+    assert stdnum.hu.anum.compact("HU-12892312")? == "12892312"
+    assert stdnum.hu.anum.checksum("12892312")? == 0
+}

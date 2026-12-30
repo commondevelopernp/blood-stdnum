@@ -1,0 +1,79 @@
+// Adapted from python-stdnum 2.2, by/unp.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2020-2025 Arthur de Jong
+
+namespace stdnum.by.unp
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = std.text.upper(stdnum.clean(input, " ", 1024)?)
+    let seq2: Vec<str> = stdnum.words(["УНП", "UNP"])
+    for idx1 in 0..seq2.len() {
+        if (number.starts_with(seq2[idx1])) {
+            number = stdnum.part(number, stdnum.size(seq2[idx1]), std.i64.MAX)
+        }
+    }
+    number = number.replace("А", "A")
+    number = number.replace("В", "B")
+    number = number.replace("Е", "E")
+    number = number.replace("К", "K")
+    number = number.replace("М", "M")
+    number = number.replace("Н", "H")
+    number = number.replace("О", "O")
+    number = number.replace("Р", "P")
+    number = number.replace("С", "C")
+    number = number.replace("Т", "T")
+    return number
+}
+
+/// Calculate the check digit for the number.
+pub fn calc_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.by.unp.compact(input)?
+    let alphabet: str = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    let weights: Vec<i64> = stdnum.numbers([29i64, 23i64, 19i64, 17i64, 13i64, 7i64, 5i64, 3i64])
+    if !(stdnum.isdigits(number)) {
+        number = stdnum.concat(stdnum.concat(stdnum.at(number, 0i64)?, std.text.show(stdnum.index("ABCEHKMOPT", stdnum.at(number, 1i64)?)?)), stdnum.part(number, 2i64, std.i64.MAX))
+    }
+    let acc1: i64 = 0
+    let seq3: Vec<i64> = weights
+    let seq4: str = number
+    for idx2 in 0..std.num.min(seq3.len(), stdnum.size(seq4).to_u64()) {
+        acc1 += (seq3[idx2] * stdnum.index(alphabet, stdnum.at(seq4, idx2.to_i64())?)?)
+    }
+    let v_c: i64 = stdnum.modulo(acc1, 11i64)
+    if v_c > 9i64 {
+        fail .InvalidChecksum
+    }
+    return std.text.show(v_c)
+}
+
+/// Check if the number is a valid number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.by.unp.compact(input)?
+    if stdnum.size(number) != 9i64 {
+        fail .InvalidLength
+    }
+    if !(stdnum.isdigits(stdnum.part(number, 2i64, std.i64.MAX))) {
+        fail .InvalidFormat
+    }
+    let acc1: bool = true
+    let seq3: str = stdnum.part(number, 0, 2i64)
+    for idx2 in 0..stdnum.size(seq3).to_u64() {
+        if !(((("ABCEHKMOPT").contains(stdnum.at(seq3, idx2.to_i64())?)))) { acc1 = false; break }
+    }
+    if (!(stdnum.isdigits(stdnum.part(number, 0, 2i64))) && !(acc1)) {
+        fail .InvalidFormat
+    }
+    if !("1234567ABCEHKM").contains(stdnum.at(number, 0i64)?) {
+        fail .InvalidComponent
+    }
+    if stdnum.at(number, -1i64)? != stdnum.by.unp.calc_check_digit(number)? {
+        fail .InvalidChecksum
+    }
+    return number
+}
+
+/// Check if the number is a valid number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

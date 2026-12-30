@@ -1,0 +1,35 @@
+// Adapted from python-stdnum 2.2, it/iva.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2012, 2013 Arthur de Jong
+
+namespace stdnum.it.iva
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = std.text.upper(stdnum.clean(input, " -:", 1024)?)
+    if (number.starts_with("IT")) {
+        number = stdnum.part(number, 2i64, std.i64.MAX)
+    }
+    return number
+}
+
+/// Check if the number is a valid VAT number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.it.iva.compact(input)?
+    if (!(stdnum.isdigits(number)) || ((stdnum.decimal(stdnum.part(number, 0i64, 7i64))? == 0i64))) {
+        fail .InvalidFormat
+    }
+    if stdnum.size(number) != 11i64 {
+        fail .InvalidLength
+    }
+    if !(((("001" <= stdnum.part(number, 7i64, 10i64)) && (stdnum.part(number, 7i64, 10i64) <= "100")) || (((stdnum.words(["120", "121", "888", "999"])).contains(stdnum.part(number, 7i64, 10i64)))))) {
+        fail .InvalidComponent
+    }
+    let _ = stdnum.luhn.validate(number)?
+    return number
+}
+
+/// Check if the number is a valid VAT number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

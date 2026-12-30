@@ -1,0 +1,91 @@
+// Adapted from python-stdnum 2.2, ee/ik.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2015 Tomas Karasek
+// Copyright (C) 2015 Arthur de Jong
+
+namespace stdnum.ee.ik
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.clean(input, " ", 1024)?
+}
+
+pub fn get_birth_date(input: str) -> str fails { stdnum.ValidationError } {
+    let century: i64 = 0
+    let number: str = stdnum.ee.ik.compact(input)?
+    if ("12").contains(stdnum.at(number, 0i64)?) {
+        century = 1800i64
+    } else {
+        if ("34").contains(stdnum.at(number, 0i64)?) {
+            century = 1900i64
+        } else {
+            if ("56").contains(stdnum.at(number, 0i64)?) {
+                century = 2000i64
+            } else {
+                if ("78").contains(stdnum.at(number, 0i64)?) {
+                    century = 2100i64
+                } else {
+                    fail .InvalidComponent
+                }
+            }
+        }
+    }
+    let year: i64 = (century + stdnum.decimal(stdnum.part(number, 1i64, 3i64))?)
+    let month: i64 = stdnum.decimal(stdnum.part(number, 3i64, 5i64))?
+    let day: i64 = stdnum.decimal(stdnum.part(number, 5i64, 7i64))?
+    return stdnum.calendar(year, month, day)?
+}
+
+/// Get the person's birth gender ('M' or 'F').
+pub fn get_gender(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.ee.ik.compact(input)?
+    if ("1357").contains(stdnum.at(number, 0i64)?) {
+        return "M"
+    } else {
+        if ("2468").contains(stdnum.at(number, 0i64)?) {
+            return "F"
+        } else {
+            fail .InvalidComponent
+        }
+    }
+}
+
+/// Calculate the check digit.
+pub fn calc_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    let acc1: i64 = 0
+    let seq3: str = stdnum.part(input, 0, -1i64)
+    for idx2 in 0..stdnum.size(seq3).to_u64() {
+        acc1 += ((stdnum.modulo((idx2.to_i64() + 0i64), 9i64) + 1i64) * stdnum.decimal(stdnum.at(seq3, idx2.to_i64())?)?)
+    }
+    let check: i64 = stdnum.modulo(acc1, 11i64)
+    if check == 10i64 {
+        let acc4: i64 = 0
+        let seq6: str = stdnum.part(input, 0, -1i64)
+        for idx5 in 0..stdnum.size(seq6).to_u64() {
+            acc4 += ((stdnum.modulo(((idx5.to_i64() + 0i64) + 2i64), 9i64) + 1i64) * stdnum.decimal(stdnum.at(seq6, idx5.to_i64())?)?)
+        }
+        check = stdnum.modulo(acc4, 11i64)
+    }
+    return std.text.show(stdnum.modulo(check, 10i64))
+}
+
+/// Check if the number provided is valid.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.ee.ik.compact(input)?
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if stdnum.size(number) != 11i64 {
+        fail .InvalidLength
+    }
+    let _ = stdnum.ee.ik.get_birth_date(number)?
+    if stdnum.at(number, -1i64)? != stdnum.ee.ik.calc_check_digit(number)? {
+        fail .InvalidChecksum
+    }
+    return number
+}
+
+/// Check if the number provided is valid.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

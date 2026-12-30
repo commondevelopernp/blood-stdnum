@@ -1,0 +1,193 @@
+// Adapted from python-stdnum 2.2, gs1_128.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2019 Sergi Almacellas Abellana
+// Copyright (C) 2020-2025 Arthur de Jong
+
+namespace stdnum.gs1_128
+
+/// Convert the GS1-128 to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.clean(input, "()", 1024)?
+}
+
+pub fn _max_length(arg_fmt: str) -> i64 fails { stdnum.ValidationError } {
+    let acc1: i64 = 0
+    let seq3: Vec<str> = arg_fmt.split("+")
+    for idx2 in 0..seq3.len() {
+        acc1 += stdnum.decimal(((stdnum.captures(r"^[NXY][0-9]*?[.]*([0-9]+)[\[\]]?$", seq3[idx2])).get_cloned(1) ?? ""))?
+    }
+    return acc1
+}
+
+pub fn info(input: str) -> Map<str, str> fails { stdnum.ValidationError } {
+    info_with(input, "")?
+}
+
+pub fn info_with(input: str, arg_separator: str) -> Map<str, str> fails { stdnum.ValidationError } {
+    let n = compact(input)?
+    let values: Map<str, str> = Map.new()
+    let sep = arg_separator.len()
+    if sep > 0 && n.starts_with(arg_separator) { n = n[sep..n.len()].clone() }
+    while !n.is_empty() {
+        let rows = stdnum.numdb.info("gs1_ai", n)
+        if rows.is_empty() || rows[0].properties.is_empty() { fail .InvalidComponent }
+        let ai = rows[0].text.clone()
+        let props = rows[0].properties.clone()
+        let fmt = props.lookup("format") ?? { fail .InvalidComponent }
+        let kind = props.lookup("type") ?? "str"
+        n = n[ai.len()..n.len()].clone()
+        let width = _max_length(fmt)?
+        if sep > 0 && props.contains("fnc1") {
+            let at = n.find(arg_separator) ?? 0u64
+            if at > 0 { width = stdnum.size(n[0..at]) }
+        }
+        let raw = stdnum.part(n, 0, width)
+        n = n[raw.len()..n.len()].clone()
+        values.insert(ai.clone(), normalize_field(ai, fmt, kind, raw)?)
+        if sep > 0 && n.starts_with(arg_separator) { n = n[sep..n.len()].clone() }
+    }
+    return values
+}
+
+pub fn encode(arg_data: Map<str, str>) -> str fails { stdnum.ValidationError } {
+    encode_with(arg_data, "", false)?
+}
+
+pub fn encode_with(arg_data: Map<str, str>, arg_separator: str, arg_parentheses: bool) -> str fails { stdnum.ValidationError } {
+    let keys = arg_data.keys_view().to_vec()
+    keys.sort()
+    let fixed = ""
+    let variable: Vec<str> = []
+    let tail = ""
+    for ai in keys {
+        let props = stdnum.numdb.lookup("gs1_ai", ai)
+        let fmt = props.lookup("format") ?? { fail .InvalidComponent }
+        let kind = props.lookup("type") ?? "str"
+        let label = if arg_parentheses { "($ai)" } else { ai.clone() }
+        let value = arg_data.lookup(ai) ?? { fail .InvalidComponent }
+        if ai == "01" || ai == "02" { let _ = stdnum.ean.validate(value)? }
+        if ai == "8007" { let _ = stdnum.iban.validate(value)? }
+        if !props.contains("fnc1") {
+            fixed.push(label)
+            fixed.push(value)
+        } else {
+            tail = stdnum.concat(label, value)
+            let padded = value.clone()
+            if arg_separator.is_empty() {
+                let width = _max_length(fmt)?
+                if kind == "decimal" || kind == "int" {
+                    padded = stdnum.pad(value, width, "0")
+                } else {
+                    if width > stdnum.size(value) { padded.push(std.text.repeat(" ", (width - stdnum.size(value)).to_u64())) }
+                }
+            }
+            variable.push(stdnum.concat(label, padded))
+        }
+    }
+    if !variable.is_empty() {
+        let _ = variable.pop() ?? { fail .InvalidComponent }
+        variable.push(tail.clone())
+    }
+    return stdnum.concat(fixed, std.text.join(variable, arg_separator))
+}
+
+/// Check if the number provided is a valid GS1-128.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    validate_with(input, "")?
+}
+
+pub fn validate_with(input: str, arg_separator: str) -> str fails { stdnum.ValidationError } {
+    let n = encode_with(info_with(input, arg_separator)?, arg_separator, false)?
+    if stdnum.size(n) > 48 { fail .InvalidLength }
+    return n
+}
+
+/// Check if the number provided is a valid GS1-128.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    format_with(input, "")?
+}
+
+pub fn format_with(input: str, arg_separator: str) -> str fails { stdnum.ValidationError } {
+    return encode_with(info_with(input, arg_separator)?, arg_separator, true)?
+}
+
+pub fn normalize_date(arg_fmt: str, arg_value: str) -> str fails { stdnum.ValidationError } {
+    if arg_fmt == "N8" && arg_value.len() == 7 && stdnum.isdigits(arg_value) {
+        let month = stdnum.decimal(arg_value[4..6])?
+        let cut: u64 = if month > 12 || month == 0 { 4 } else { 6 }
+        return normalize_date(arg_fmt, stdnum.concat(arg_value[0..cut], stdnum.concat("0", arg_value[cut..7])))?
+    }
+    if arg_fmt == "N12" && arg_value.len() == 11 && stdnum.isdigits(arg_value) {
+        let cut: u64 = if stdnum.decimal(arg_value[8..10])? > 23 { 8 } else { 10 }
+        return normalize_date(arg_fmt, stdnum.concat(arg_value[0..cut], stdnum.concat("0", arg_value[cut..11])))?
+    }
+    if !stdnum.isdigits(arg_value) { fail .InvalidFormat }
+    let n = arg_value.len()
+    if n == 12 && (arg_fmt == "N6[+N6]" || arg_fmt == "N6..12") {
+        return stdnum.concat(normalize_date("N6", arg_value[0..6])?, normalize_date("N6", arg_value[6..12])?)
+    }
+    let long_year = arg_fmt == "N8" || arg_fmt == "N12"
+    let cut: u64 = if long_year { 4 } else { 2 }
+    if n < cut + 4 || n % 2 != 0 || n > cut + 10 { fail .InvalidFormat }
+    if (arg_fmt == "N8" && n != 8) || (arg_fmt == "N12" && n != 12) { fail .InvalidFormat }
+    let y = stdnum.decimal(arg_value[0..cut])?
+    if !long_year { y += if y < 69 { 2000 } else { 1900 } }
+    let month = stdnum.decimal(arg_value[cut..cut + 2])?
+    let day = stdnum.decimal(arg_value[cut + 2..cut + 4])?
+    if day == 0 && n == 6 {
+        day = 31
+        while day > 28 && (try stdnum.calendar(y, month, day)).is_err() { day -= 1 }
+    }
+    if (try stdnum.calendar(y, month, day)).is_err() { fail .InvalidFormat }
+    let out = arg_value[0..cut + 2].clone()
+    out.push(stdnum.pad("$day", 2, "0"))
+    let time = arg_value[cut + 4..n].clone()
+    if time.len() >= 2 && stdnum.decimal(time[0..2])? > 23 { fail .InvalidFormat }
+    if time.len() >= 4 && stdnum.decimal(time[2..4])? > 59 { fail .InvalidFormat }
+    if time.len() >= 6 && stdnum.decimal(time[4..6])? > 59 { fail .InvalidFormat }
+    if arg_fmt == "N10" {
+        out.push(time)
+        if time.len() < 4 { out.push(std.text.repeat("0", 4 - time.len())) }
+    } else {
+        if arg_fmt == "N12" { out.push(time) } else {
+            let last = time.len()
+            let minimum: u64 = if arg_fmt.starts_with("N8[") { 2 } else { 0 }
+            while last >= 2 && last > minimum && time[last - 2..last] == "00" { last -= 2 }
+            out.push(time[0..last])
+            if minimum == 2 && last == 0 { out.push("00") }
+        }
+    }
+    return out
+}
+
+pub fn normalize_field(arg_ai: str, arg_fmt: str, arg_kind: str, arg_value: str) -> str fails { stdnum.ValidationError } {
+    if arg_ai == "01" || arg_ai == "02" { let _ = stdnum.ean.validate(arg_value)? }
+    if arg_ai == "8007" { let _ = stdnum.iban.validate(arg_value)? }
+    if arg_kind == "date" { return normalize_date(arg_fmt, arg_value)? }
+    if arg_kind == "int" || arg_kind == "decimal" {
+        let cur = arg_fmt.starts_with("N3+")
+        let raw = if cur { stdnum.part(arg_value, 3, std.i64.MAX) } else { arg_value.clone() }
+        if !stdnum.isdigits(raw) { fail .InvalidFormat }
+        let digits = stdnum.strip(raw, "0", true, false)
+        let width: i64 = 1
+        if arg_kind == "decimal" {
+            width = stdnum.decimal(stdnum.at(arg_ai, -1)?)? + 1
+            if !arg_fmt.contains("..") { width = _max_length(arg_fmt)? }
+        }
+        let value = stdnum.pad(digits, width, "0")
+        if cur { return stdnum.concat(stdnum.part(arg_value, 0, 3), value) }
+        return value
+    }
+    return arg_value.trim()
+}
+
+/// Check if the number provided is a valid GS1-128.
+pub fn is_valid(number: str) -> bool {
+    let n = validate(number) ?? { return false }
+    !n.is_empty()
+}
+
+pub fn is_valid_with(input: str, arg_separator: str) -> bool {
+    let n = validate_with(input, arg_separator) ?? { return false }
+    !n.is_empty()
+}

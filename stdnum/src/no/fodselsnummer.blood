@@ -1,0 +1,117 @@
+// Adapted from python-stdnum 2.2, no/fodselsnummer.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2018 Ilya Vihtinsky
+// Copyright (C) 2018 Arthur de Jong
+// Copyright (C) 2020 Leon Sandøy
+
+namespace stdnum.no.fodselsnummer
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.clean(input, " -:", 1024)?
+}
+
+/// Calculate the first check digit for the number.
+pub fn calc_check_digit1(input: str) -> str fails { stdnum.ValidationError } {
+    let weights: Vec<i64> = stdnum.numbers([3i64, 7i64, 6i64, 1i64, 8i64, 9i64, 4i64, 5i64, 2i64])
+    let acc1: i64 = 0
+    let seq3: Vec<i64> = weights
+    let seq4: str = input.clone()
+    for idx2 in 0..std.num.min(seq3.len(), stdnum.size(seq4).to_u64()) {
+        acc1 += (seq3[idx2] * stdnum.decimal(stdnum.at(seq4, idx2.to_i64())?)?)
+    }
+    return std.text.show(stdnum.modulo((11i64 - acc1), 11i64))
+}
+
+/// Calculate the second check digit for the number.
+pub fn calc_check_digit2(input: str) -> str fails { stdnum.ValidationError } {
+    let weights: Vec<i64> = stdnum.numbers([5i64, 4i64, 3i64, 2i64, 7i64, 6i64, 5i64, 4i64, 3i64, 2i64])
+    let acc1: i64 = 0
+    let seq3: Vec<i64> = weights
+    let seq4: str = input.clone()
+    for idx2 in 0..std.num.min(seq3.len(), stdnum.size(seq4).to_u64()) {
+        acc1 += (seq3[idx2] * stdnum.decimal(stdnum.at(seq4, idx2.to_i64())?)?)
+    }
+    return std.text.show(stdnum.modulo((11i64 - acc1), 11i64))
+}
+
+/// Get the person's birth gender ('M' or 'F').
+pub fn get_gender(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.no.fodselsnummer.compact(input)?
+    if (stdnum.remainder(stdnum.at(number, 8i64)?, 2i64)? != 0) {
+        return "M"
+    } else {
+        return "F"
+    }
+}
+
+pub fn get_birth_date(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.no.fodselsnummer.compact(input)?
+    let day: i64 = stdnum.decimal(stdnum.part(number, 0i64, 2i64))?
+    let month: i64 = stdnum.decimal(stdnum.part(number, 2i64, 4i64))?
+    let year: i64 = stdnum.decimal(stdnum.part(number, 4i64, 6i64))?
+    let v_individual_digits: i64 = stdnum.decimal(stdnum.part(number, 6i64, 9i64))?
+    if day >= 80i64 {
+        fail .InvalidComponent
+    }
+    if day > 40i64 {
+        day = (day - 40i64)
+    }
+    if month > 40i64 {
+        month = (month - 40i64)
+    }
+    if v_individual_digits < 500i64 {
+        year = (year + 1900i64)
+    } else {
+        if (((v_individual_digits < 750i64)) && ((year >= 54i64))) {
+            year = (year + 1800i64)
+        } else {
+            if (((v_individual_digits < 1000i64)) && ((year < 40i64))) {
+                year = (year + 2000i64)
+            } else {
+                if (((900i64 <= v_individual_digits) && (v_individual_digits < 1000i64)) && ((year >= 40i64))) {
+                    year = (year + 1900i64)
+                } else {
+                    fail .InvalidComponent
+                }
+            }
+        }
+    }
+    return stdnum.calendar(year, month, day)?
+}
+
+/// Check if the number is a valid birth number.
+pub fn validate(input: str) -> str needs { std.sys.Clock } fails { stdnum.ValidationError } {
+    let number: str = stdnum.no.fodselsnummer.compact(input)?
+    if stdnum.size(number) != 11i64 {
+        fail .InvalidLength
+    }
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if stdnum.at(number, -2i64)? != stdnum.no.fodselsnummer.calc_check_digit1(number)? {
+        fail .InvalidChecksum
+    }
+    if stdnum.at(number, -1i64)? != stdnum.no.fodselsnummer.calc_check_digit2(number)? {
+        fail .InvalidChecksum
+    }
+    if stdnum.no.fodselsnummer.get_birth_date(number)? > stdnum.today() {
+        fail .InvalidComponent
+    }
+    return number
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.no.fodselsnummer.compact(input)?
+    return std.text.join([
+        stdnum.part(number, 0, 6i64),
+        " ",
+        stdnum.part(number, 6i64, std.i64.MAX),
+    ], "")
+}
+
+/// Check if the number is a valid birth number.
+pub fn is_valid(number: str) -> bool needs { std.sys.Clock } {
+    (try validate(number)).is_ok()
+}

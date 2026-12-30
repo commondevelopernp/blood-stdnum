@@ -1,0 +1,81 @@
+// Adapted from python-stdnum 2.2, lv/pvn.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2012-2026 Arthur de Jong
+
+namespace stdnum.lv.pvn
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = std.text.upper(stdnum.clean(input, " -", 1024)?)
+    if (number.starts_with("LV")) {
+        number = stdnum.part(number, 2i64, std.i64.MAX)
+    }
+    return number
+}
+
+/// Calculate the checksum for legal entities.
+pub fn checksum(input: str) -> i64 fails { stdnum.ValidationError } {
+    let weights: Vec<i64> = stdnum.numbers([9i64, 1i64, 4i64, 8i64, 3i64, 10i64, 2i64, 5i64, 7i64, 6i64, 1i64])
+    let acc1: i64 = 0
+    let seq3: Vec<i64> = weights
+    let seq4: str = input.clone()
+    for idx2 in 0..std.num.min(seq3.len(), stdnum.size(seq4).to_u64()) {
+        acc1 += (seq3[idx2] * stdnum.decimal(stdnum.at(seq4, idx2.to_i64())?)?)
+    }
+    return stdnum.modulo(acc1, 11i64)
+}
+
+/// Calculate the check digit for personal codes.
+pub fn calc_check_digit_pers(input: str) -> str fails { stdnum.ValidationError } {
+    let weights: Vec<i64> = stdnum.numbers([10i64, 5i64, 8i64, 4i64, 2i64, 1i64, 6i64, 3i64, 7i64, 9i64])
+    let acc1: i64 = 0
+    let seq3: Vec<i64> = weights
+    let seq4: str = input.clone()
+    for idx2 in 0..std.num.min(seq3.len(), stdnum.size(seq4).to_u64()) {
+        acc1 += (seq3[idx2] * stdnum.decimal(stdnum.at(seq4, idx2.to_i64())?)?)
+    }
+    let check: i64 = (1i64 + acc1)
+    return std.text.show(stdnum.modulo(stdnum.modulo(check, 11i64), 10i64))
+}
+
+pub fn get_birth_date(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.lv.pvn.compact(input)?
+    let day: i64 = stdnum.decimal(stdnum.part(number, 0i64, 2i64))?
+    let month: i64 = stdnum.decimal(stdnum.part(number, 2i64, 4i64))?
+    let year: i64 = stdnum.decimal(stdnum.part(number, 4i64, 6i64))?
+    year = (year + (1800i64 + (stdnum.decimal(stdnum.at(number, 6i64)?)? * 100i64)))
+    return stdnum.calendar(year, month, day)?
+}
+
+/// Check if the number is a valid VAT number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.lv.pvn.compact(input)?
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if stdnum.size(number) != 11i64 {
+        fail .InvalidLength
+    }
+    if stdnum.at(number, 0i64)? > "3" {
+        if stdnum.lv.pvn.checksum(number)? != 3i64 {
+            fail .InvalidChecksum
+        }
+    } else {
+        if (number.starts_with("32")) {
+            if stdnum.lv.pvn.calc_check_digit_pers(stdnum.part(number, 0, -1i64))? != stdnum.at(number, -1i64)? {
+                fail .InvalidChecksum
+            }
+        } else {
+            let _ = stdnum.lv.pvn.get_birth_date(number)?
+            if stdnum.lv.pvn.calc_check_digit_pers(stdnum.part(number, 0, -1i64))? != stdnum.at(number, -1i64)? {
+                fail .InvalidChecksum
+            }
+        }
+    }
+    return number
+}
+
+/// Check if the number is a valid VAT number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

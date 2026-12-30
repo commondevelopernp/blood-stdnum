@@ -1,0 +1,30 @@
+// Adapted from python-stdnum 2.2, nl/identiteitskaartnummer.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2024 Jeff Horemans
+
+namespace stdnum.nl.identiteitskaartnummer
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return std.text.upper(stdnum.clean(input, " ", 1024)?)
+}
+
+/// Check if the number is a valid passport number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.nl.identiteitskaartnummer.compact(input)?
+    if stdnum.size(number) != 9i64 {
+        fail .InvalidLength
+    }
+    if stdnum.captures(r"^[A-Z]{2}[0-9A-Z]{6}[0-9]$", number).is_empty() {
+        fail .InvalidFormat
+    }
+    if number.contains("O") {
+        fail .InvalidComponent
+    }
+    return number
+}
+
+/// Check if the number is a valid Dutch passport number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

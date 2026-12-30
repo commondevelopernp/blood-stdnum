@@ -1,0 +1,33 @@
+// Adapted from python-stdnum 2.2, ar/dni.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2018 Arthur de Jong
+
+namespace stdnum.ar.dni
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.clean(input, " .", 1024)?
+}
+
+/// Check if the number is a valid DNI.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.ar.dni.compact(input)?
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if ((!(stdnum.numbers([7i64, 8i64])).contains(stdnum.size(number)))) {
+        fail .InvalidLength
+    }
+    return number
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.ar.dni.compact(input)?
+    return std.text.join(stdnum.words([stdnum.part(number, 0, -6i64), stdnum.part(number, -6i64, -3i64), stdnum.part(number, -3i64, std.i64.MAX)]), ".")
+}
+
+/// Check if the number is a valid DNI.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

@@ -1,0 +1,34 @@
+// Adapted from python-stdnum 2.2, ie/pps.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2012, 2013 Arthur de Jong
+// Copyright (C) 2014 Olivier Dony
+
+namespace stdnum.ie.pps
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return std.text.upper(stdnum.clean(input, " -", 1024)?)
+}
+
+/// Check if the number provided is a valid PPS number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.ie.pps.compact(input)?
+    if stdnum.captures(r"^[0-9]{7}[A-W][ABHWTX]?$", number).is_empty() {
+        fail .InvalidFormat
+    }
+    if (((stdnum.size(number) == 9i64)) && ((("ABH").contains(stdnum.at(number, 8i64)?)))) {
+        if stdnum.at(number, 7i64)? != stdnum.ie.vat.calc_check_digit(stdnum.concat(stdnum.part(number, 0, 7i64), stdnum.part(number, 8i64, std.i64.MAX)))? {
+            fail .InvalidChecksum
+        }
+    } else {
+        if stdnum.at(number, 7i64)? != stdnum.ie.vat.calc_check_digit(stdnum.part(number, 0, 7i64))? {
+            fail .InvalidChecksum
+        }
+    }
+    return number
+}
+
+/// Check if the number provided is a valid PPS number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

@@ -1,0 +1,43 @@
+// Adapted from python-stdnum 2.2, gb/utr.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2020 Holvi Payment Services
+// Copyright (C) 2020 Arthur de Jong
+
+namespace stdnum.gb.utr
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.strip(std.text.upper(stdnum.clean(input, " ", 1024)?), "K", true, false)
+}
+
+/// Calculate the check digit for the number.
+pub fn calc_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    let weights: Vec<i64> = stdnum.numbers([6i64, 7i64, 8i64, 9i64, 10i64, 5i64, 4i64, 3i64, 2i64])
+    let acc1: i64 = 0
+    let seq3: str = input.clone()
+    let seq4: Vec<i64> = weights
+    for idx2 in 0..std.num.min(stdnum.size(seq3).to_u64(), seq4.len()) {
+        acc1 += (stdnum.decimal(stdnum.at(seq3, idx2.to_i64())?)? * seq4[idx2])
+    }
+    return stdnum.at("21987654321", stdnum.modulo(acc1, 11i64))?
+}
+
+/// Check if the number is a valid UTR.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.gb.utr.compact(input)?
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if !(((stdnum.size(number) == 10i64))) {
+        fail .InvalidLength
+    }
+    if stdnum.at(number, 0i64)? != stdnum.gb.utr.calc_check_digit(stdnum.part(number, 1i64, std.i64.MAX))? {
+        fail .InvalidChecksum
+    }
+    return number
+}
+
+/// Check if the number is a valid UTR.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

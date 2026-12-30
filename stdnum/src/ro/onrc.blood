@@ -1,0 +1,105 @@
+// Adapted from python-stdnum 2.2, ro/onrc.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2020-2024 Dimitrios Josef Moustos
+// Copyright (C) 2020-2025 Arthur de Jong
+
+namespace stdnum.ro.onrc
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    let raw = std.text.upper(stdnum.clean(input, "", 1024)?)
+    let n = ""
+    for ch in raw.chars() {
+        if ch == ' ' || ch == '/' || ch == '-' || ch == '\\' {
+            if !n.ends_with("/") { n.push("/") }
+        } else { std.text.push_char(mut n, ch) }
+    }
+    if stdnum.part(n, 1, 2) == "/" { n = stdnum.concat(stdnum.part(n, 0, 1), stdnum.part(n, 2, std.i64.MAX)) }
+    if stdnum.part(n, 2, 3) == "/" { n = stdnum.concat(stdnum.part(n, 0, 1), stdnum.concat("0", stdnum.part(n, 1, std.i64.MAX))) }
+    let parts = stdnum.captures(r"^([A-Z][0-9]+/[0-9]+/)[0-9]{2}[.][0-9]{2}[.]([0-9]{4})$", n)
+    if parts.len() == 3 { return stdnum.concat(parts[1], parts[2]) }
+    return n.clone()
+}
+
+pub fn _validate_old_format(input: str) -> () fails { stdnum.ValidationError } {
+    if stdnum.captures(r"^[A-Z][0-9]+/[0-9]+/[0-9]+$", input).is_empty() {
+        fail .InvalidFormat
+    }
+    let parts1 = (stdnum.part(input, 1i64, std.i64.MAX)).split("/")
+    let v_county: str = (parts1.get_cloned(0i64.to_u64()) ?? { fail .InvalidLength })
+    let serial: str = (parts1.get_cloned(1i64.to_u64()) ?? { fail .InvalidLength })
+    let year: str = (parts1.get_cloned(2i64.to_u64()) ?? { fail .InvalidLength })
+    if stdnum.size(serial) > 5i64 {
+        fail .InvalidLength
+    }
+    if (((!(stdnum.numbers([1i64, 2i64])).contains(stdnum.size(v_county)))) || ((!(stdnum.numbers([1i64, 2i64, 3i64, 4i64, 5i64, 6i64, 7i64, 8i64, 9i64, 10i64, 11i64, 12i64, 13i64, 14i64, 15i64, 16i64, 17i64, 18i64, 19i64, 20i64, 21i64, 22i64, 23i64, 24i64, 25i64, 26i64, 27i64, 28i64, 29i64, 30i64, 31i64, 32i64, 33i64, 34i64, 35i64, 36i64, 37i64, 38i64, 39i64, 40i64, 51i64, 52i64])).contains(stdnum.decimal(v_county)?)))) {
+        fail .InvalidComponent
+    }
+    if stdnum.size(year) != 4i64 {
+        fail .InvalidLength
+    }
+    if (((stdnum.decimal(year)? < 1990i64)) || ((stdnum.decimal(year)? > 2024i64))) {
+        fail .InvalidComponent
+    }
+}
+
+pub fn _calc_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.concat(std.text.show(stdnum.modulo(stdnum.code(stdnum.at(input, 0i64)?)?, 10i64)), stdnum.part(input, 1i64, std.i64.MAX))
+    let acc1: i64 = 0
+    let seq3: str = stdnum.part(number, 0, -1i64)
+    for idx2 in 0..stdnum.size(seq3).to_u64() {
+        acc1 += stdnum.decimal(stdnum.at(seq3, idx2.to_i64())?)?
+    }
+    return std.text.show(stdnum.modulo(acc1, 10i64))
+}
+
+pub fn _validate_new_format(input: str) -> () needs { std.sys.Clock } fails { stdnum.ValidationError } {
+    if !(stdnum.isdigits(stdnum.part(input, 1i64, std.i64.MAX))) {
+        fail .InvalidFormat
+    }
+    if stdnum.size(input) != 14i64 {
+        fail .InvalidLength
+    }
+    let year: i64 = stdnum.decimal(stdnum.part(input, 1i64, 5i64))?
+    if (((year < 1990i64)) || ((year > stdnum.year()?))) {
+        fail .InvalidComponent
+    }
+    let v_county: i64 = stdnum.decimal(stdnum.part(input, 11i64, 13i64))?
+    if year < 2024i64 {
+        if ((!(stdnum.numbers([1i64, 2i64, 3i64, 4i64, 5i64, 6i64, 7i64, 8i64, 9i64, 10i64, 11i64, 12i64, 13i64, 14i64, 15i64, 16i64, 17i64, 18i64, 19i64, 20i64, 21i64, 22i64, 23i64, 24i64, 25i64, 26i64, 27i64, 28i64, 29i64, 30i64, 31i64, 32i64, 33i64, 34i64, 35i64, 36i64, 37i64, 38i64, 39i64, 40i64, 51i64, 52i64])).contains(v_county))) {
+            fail .InvalidComponent
+        }
+    } else {
+        if year == 2024i64 {
+            if (((v_county != 0i64)) && ((!(stdnum.numbers([1i64, 2i64, 3i64, 4i64, 5i64, 6i64, 7i64, 8i64, 9i64, 10i64, 11i64, 12i64, 13i64, 14i64, 15i64, 16i64, 17i64, 18i64, 19i64, 20i64, 21i64, 22i64, 23i64, 24i64, 25i64, 26i64, 27i64, 28i64, 29i64, 30i64, 31i64, 32i64, 33i64, 34i64, 35i64, 36i64, 37i64, 38i64, 39i64, 40i64, 51i64, 52i64])).contains(v_county)))) {
+                fail .InvalidComponent
+            }
+        } else {
+            if v_county != 0i64 {
+                fail .InvalidComponent
+            }
+        }
+    }
+    if stdnum.at(input, -1i64)? != stdnum.ro.onrc._calc_check_digit(input)? {
+        fail .InvalidChecksum
+    }
+}
+
+/// Check if the number is a valid ONRC.
+pub fn validate(input: str) -> str needs { std.sys.Clock } fails { stdnum.ValidationError } {
+    let number: str = stdnum.ro.onrc.compact(input)?
+    if !("JFC").contains(stdnum.part(number, 0, 1i64)) {
+        fail .InvalidComponent
+    }
+    if number.contains("/") {
+        let _ = stdnum.ro.onrc._validate_old_format(number)?
+    } else {
+        let _ = stdnum.ro.onrc._validate_new_format(number)?
+    }
+    return number
+}
+
+/// Check if the number is a valid ONRC.
+pub fn is_valid(number: str) -> bool needs { std.sys.Clock } {
+    (try validate(number)).is_ok()
+}

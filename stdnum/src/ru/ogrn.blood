@@ -1,0 +1,50 @@
+// Adapted from python-stdnum 2.2, ru/ogrn.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2024 Ivan Stavropoltsev
+// Copyright (C) 2025 Arthur de Jong
+
+namespace stdnum.ru.ogrn
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.clean(input, " ", 1024)?
+}
+
+/// Calculate the control digit of the OGRN based on its length.
+pub fn calc_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    if stdnum.size(input) == 13i64 {
+        return std.text.show(stdnum.modulo(stdnum.remainder(stdnum.part(input, 0, -1i64), 11i64)?, 10i64))
+    } else {
+        return std.text.show(stdnum.modulo(stdnum.remainder(stdnum.part(input, 0, -1i64), 13i64)?, 10i64))
+    }
+}
+
+/// Determine if the given number is a valid OGRN.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.ru.ogrn.compact(input)?
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if stdnum.size(number) == 13i64 {
+        if stdnum.at(number, 0i64)? == "0" {
+            fail .InvalidComponent
+        }
+    } else {
+        if stdnum.size(number) == 15i64 {
+            if !("34").contains(stdnum.at(number, 0i64)?) {
+                fail .InvalidComponent
+            }
+        } else {
+            fail .InvalidLength
+        }
+    }
+    if stdnum.at(number, -1i64)? != stdnum.ru.ogrn.calc_check_digit(number)? {
+        fail .InvalidChecksum
+    }
+    return number
+}
+
+/// Check if the number is a valid OGRN.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

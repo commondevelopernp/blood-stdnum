@@ -1,0 +1,14 @@
+// Adapted from python-stdnum 2.2, by/unp.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2020-2025 Arthur de Jong
+
+namespace stdnum.by.unp
+
+pub fn check_nalog(number: str) -> Map<str, str> needs { stdnum.online.Gateway } fails { stdnum.ValidationError, stdnum.online.NetworkError } {
+    let n = compact(number)?
+    let fields: Map<str, str> = Map.new()
+    fields.insert("unp", n.clone())
+    fields.insert("charset", "UTF-8")
+    fields.insert("type", "json")
+    return stdnum.online.first(.JsonGet, "https://www.portal.nalog.gov.by/grp/getData", "row", move fields)?
+}

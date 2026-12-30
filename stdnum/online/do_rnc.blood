@@ -1,0 +1,63 @@
+// Adapted from python-stdnum 2.2, do/rnc.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2015-2024 Arthur de Jong
+
+namespace stdnum.r#do.rnc
+
+pub fn search_dgii(keyword: str, end_at: u64, start_at: u64) -> Vec<Map<str, str>> needs { stdnum.online.Gateway } fails { stdnum.ValidationError, stdnum.online.NetworkError } {
+    let fields: Map<str, str> = Map.new()
+    fields.insert("value", keyword.clone())
+    fields.insert("patronBusqueda", "1")
+    fields.insert("inicioFilas", std.text.show(start_at))
+    fields.insert("filaFilas", std.text.show(end_at))
+    fields.insert("IMEI", "")
+    let rows = stdnum.online.rows(.Soap, "https://www.dgii.gov.do/wsMovilDGII/WSMovilDGII.asmx?WSDL", "GetContribuyentes", move fields)?
+    let output: Vec<Map<str, str>> = []
+    for row in rows {
+        let result: Map<str, str> = Map.new()
+        for key in row.keys_view() {
+            let name = match key {
+                "RGE_RUC" => "rnc",
+                "RGE_NOMBRE" => "name",
+                "NOMBRE_COMERCIAL" => "commercial_name",
+                "CATEGORIA" => "category",
+                "REGIMEN_PAGOS" => "payment_regime",
+                "ESTATUS" => "status",
+                "RNUM" => "result_number",
+                _ => key.clone()
+            }
+            result.insert(name.clone(), row.lookup(key) ?? "")
+        }
+        output.push(move result)
+    }
+    return output
+}
+
+pub fn check_dgii(number: str) -> Map<str, str> needs { stdnum.online.Gateway } fails { stdnum.ValidationError, stdnum.online.NetworkError } {
+    let fields: Map<str, str> = Map.new()
+    fields.insert("value", compact(number)?)
+    fields.insert("patronBusqueda", "0")
+    fields.insert("inicioFilas", "1")
+    fields.insert("filaFilas", "1")
+    fields.insert("IMEI", "")
+    let rows = stdnum.online.rows(.Soap, "https://www.dgii.gov.do/wsMovilDGII/WSMovilDGII.asmx?WSDL", "GetContribuyentes", move fields)?
+    let output: Vec<Map<str, str>> = []
+    for row in rows {
+        let result: Map<str, str> = Map.new()
+        for key in row.keys_view() {
+            let name = match key {
+                "RGE_RUC" => "rnc",
+                "RGE_NOMBRE" => "name",
+                "NOMBRE_COMERCIAL" => "commercial_name",
+                "CATEGORIA" => "category",
+                "REGIMEN_PAGOS" => "payment_regime",
+                "ESTATUS" => "status",
+                "RNUM" => "result_number",
+                _ => key.clone()
+            }
+            result.insert(name.clone(), row.lookup(key) ?? "")
+        }
+        output.push(move result)
+    }
+    return output.get_cloned(0) ?? Map.new()
+}

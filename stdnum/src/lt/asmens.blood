@@ -1,0 +1,46 @@
+// Adapted from python-stdnum 2.2, lt/asmens.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2019 Arthur de Jong
+
+namespace stdnum.lt.asmens
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.clean(input, " ", 1024)?
+}
+
+/// Check if the number provided is valid.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    validate_with(input, true)?
+}
+
+pub fn validate_with(input: str, arg_validate_birth_date: bool) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.lt.asmens.compact(input)?
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if stdnum.size(number) != 11i64 {
+        fail .InvalidLength
+    }
+    if (arg_validate_birth_date && ((stdnum.at(number, 0i64)? != "9"))) {
+        let _ = stdnum.ee.ik.get_birth_date(number)?
+    }
+    if stdnum.at(number, -1i64)? != stdnum.ee.ik.calc_check_digit(number)? {
+        fail .InvalidChecksum
+    }
+    return number
+}
+
+pub fn calc_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.ee.ik.calc_check_digit(input)?
+}
+
+/// Check if the number provided is valid.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}
+
+pub fn is_valid_with(input: str, arg_validate_birth_date: bool) -> bool {
+    let n = validate_with(input, arg_validate_birth_date) ?? { return false }
+    !n.is_empty()
+}

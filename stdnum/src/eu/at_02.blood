@@ -1,0 +1,28 @@
+// Adapted from python-stdnum 2.2, eu/at_02.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2014-2016 Sergi Almacellas Abellana
+
+namespace stdnum.eu.at_02
+
+/// Convert the AT-02 number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return std.text.upper(stdnum.clean(input, " -/?:().,'+\"", 1024)?)
+}
+
+/// Check if the number provided is a valid AT-02.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.eu.at_02.compact(input)?
+    let _ = stdnum.iso7064.mod_97_10.validate(stdnum.concat(stdnum.part(number, 7i64, std.i64.MAX), stdnum.part(number, 0, 4i64)))?
+    return number
+}
+
+/// Calculate the check digits that should be put in the number to make it valid.
+pub fn calc_check_digits(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.eu.at_02.compact(input)?
+    return stdnum.iso7064.mod_97_10.calc_check_digits(stdnum.concat(stdnum.part(number, 7i64, std.i64.MAX), stdnum.part(number, 0, 2i64)))?
+}
+
+/// Check if the number provided is a valid AT-02.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

@@ -1,0 +1,97 @@
+// Adapted from python-stdnum 2.2, kr/rrn.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2019 Dimitri Papadopoulos
+// Copyright (C) 2019 Arthur de Jong
+
+namespace stdnum.kr.rrn
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.clean(input, "-", 1024)?
+}
+
+/// Calculate the check digit.
+pub fn calc_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    let weights: Vec<i64> = stdnum.numbers([2i64, 3i64, 4i64, 5i64, 6i64, 7i64, 8i64, 9i64, 2i64, 3i64, 4i64, 5i64])
+    let acc1: i64 = 0
+    let seq3: Vec<i64> = weights
+    let seq4: str = input.clone()
+    for idx2 in 0..std.num.min(seq3.len(), stdnum.size(seq4).to_u64()) {
+        acc1 += (seq3[idx2] * stdnum.decimal(stdnum.at(seq4, idx2.to_i64())?)?)
+    }
+    let check: i64 = acc1
+    return std.text.show(stdnum.modulo((11i64 - stdnum.modulo(check, 11i64)), 10i64))
+}
+
+pub fn get_birth_date(input: str) -> str needs { std.sys.Clock } fails { stdnum.ValidationError } {
+    get_birth_date_with(input, true)?
+}
+
+pub fn get_birth_date_with(input: str, arg_allow_future: bool) -> str needs { std.sys.Clock } fails { stdnum.ValidationError } {
+    let number: str = stdnum.kr.rrn.compact(input)?
+    let year: i64 = stdnum.decimal(stdnum.part(number, 0i64, 2i64))?
+    let month: i64 = stdnum.decimal(stdnum.part(number, 2i64, 4i64))?
+    let day: i64 = stdnum.decimal(stdnum.part(number, 4i64, 6i64))?
+    if ("1256").contains(stdnum.at(number, 6i64)?) {
+        year = (year + 1900i64)
+    } else {
+        if ("3478").contains(stdnum.at(number, 6i64)?) {
+            year = (year + 2000i64)
+        } else {
+            year = (year + 1800i64)
+        }
+    }
+    let v_date_of_birth: str = stdnum.calendar(year, month, day)?
+    if true {
+        if (!(arg_allow_future) && ((v_date_of_birth >= stdnum.today()))) {
+            fail .InvalidComponent
+        }
+    }
+    return v_date_of_birth.clone()
+}
+
+/// Check if the number is a valid RNN.
+pub fn validate(input: str) -> str needs { std.sys.Clock } fails { stdnum.ValidationError } {
+    validate_with(input, true)?
+}
+
+pub fn validate_with(input: str, arg_allow_future: bool) -> str needs { std.sys.Clock } fails { stdnum.ValidationError } {
+    let v_place_of_birth: i64 = 0
+    let number: str = stdnum.kr.rrn.compact(input)?
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if stdnum.size(number) != 13i64 {
+        fail .InvalidLength
+    }
+    let v_date_of_birth: str = stdnum.kr.rrn.get_birth_date_with(number, arg_allow_future)?
+    if v_date_of_birth < stdnum.calendar(2020i64, 9i64, 5i64)? {
+        v_place_of_birth = stdnum.decimal(stdnum.part(number, 7i64, 9i64))?
+        if v_place_of_birth > 96i64 {
+            fail .InvalidComponent
+        }
+        if stdnum.at(number, -1i64)? != stdnum.kr.rrn.calc_check_digit(stdnum.part(number, 0, -1i64))? {
+            fail .InvalidChecksum
+        }
+    }
+    return number
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.kr.rrn.compact(input)?
+    if stdnum.size(number) == 13i64 {
+        number = stdnum.concat(stdnum.concat(stdnum.part(number, 0, 6i64), "-"), stdnum.part(number, 6i64, std.i64.MAX))
+    }
+    return number
+}
+
+/// Check if the number provided is valid.
+pub fn is_valid(number: str) -> bool needs { std.sys.Clock } {
+    (try validate(number)).is_ok()
+}
+
+pub fn is_valid_with(input: str, arg_allow_future: bool) -> bool needs { std.sys.Clock } {
+    let n = validate_with(input, arg_allow_future) ?? { return false }
+    !n.is_empty()
+}

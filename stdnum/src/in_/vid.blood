@@ -1,0 +1,44 @@
+// Adapted from python-stdnum 2.2, in_/vid.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2024 Atul Deolekar
+
+namespace stdnum.in_.vid
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.clean(input, " -", 1024)?
+}
+
+/// Check if the number provided is a valid VID number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.in_.vid.compact(input)?
+    if stdnum.size(number) != 16i64 {
+        fail .InvalidLength
+    }
+    if stdnum.captures(r"^[2-9][0-9]{15}$", number).is_empty() {
+        fail .InvalidFormat
+    }
+    if number == stdnum.stride(number, -1i64) {
+        fail .InvalidFormat
+    }
+    let _ = stdnum.verhoeff.validate(number)?
+    return number
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.in_.vid.compact(input)?
+    return std.text.join(stdnum.words([stdnum.part(number, 0, 4i64), stdnum.part(number, 4i64, 8i64), stdnum.part(number, 8i64, 12i64), stdnum.part(number, 12i64, std.i64.MAX)]), " ")
+}
+
+/// Masks the first 8 digits as per Ministry of Electronics and Information Technology (MeitY)
+/// guidelines.
+pub fn mask(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.in_.vid.compact(input)?
+    return stdnum.concat("XXXX XXXX XXXX ", stdnum.part(number, -4i64, std.i64.MAX))
+}
+
+/// Check if the number provided is a valid VID number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

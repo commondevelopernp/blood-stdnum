@@ -1,0 +1,51 @@
+// Adapted from python-stdnum 2.2, cr/cpj.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2019 Leandro Regueiro
+
+namespace stdnum.cr.cpj
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return std.text.upper(stdnum.clean(input, " -", 1024)?)
+}
+
+/// Check if the number is a valid Costa Rica CPJ number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.cr.cpj.compact(input)?
+    if stdnum.size(number) != 10i64 {
+        fail .InvalidLength
+    }
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if ((!(stdnum.words(["2", "3", "4", "5"])).contains(stdnum.at(number, 0i64)?))) {
+        fail .InvalidComponent
+    }
+    if (((stdnum.at(number, 0i64)? == "2")) && ((!(stdnum.words(["100", "200", "300", "400"])).contains(stdnum.part(number, 1i64, 4i64))))) {
+        fail .InvalidComponent
+    }
+    let v_class_three_types: Vec<str> = stdnum.words(["002", "003", "004", "005", "006", "007", "008", "009", "010", "011",
+        "012", "013", "014", "101", "102", "103", "104", "105", "106", "107",
+        "108", "109", "110"])
+    if (((stdnum.at(number, 0i64)? == "3")) && ((!v_class_three_types.contains(stdnum.part(number, 1i64, 4i64))))) {
+        fail .InvalidComponent
+    }
+    if (((stdnum.at(number, 0i64)? == "4")) && ((stdnum.part(number, 1i64, 4i64) != "000"))) {
+        fail .InvalidComponent
+    }
+    if (((stdnum.at(number, 0i64)? == "5")) && ((stdnum.part(number, 1i64, 4i64) != "001"))) {
+        fail .InvalidComponent
+    }
+    return number
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.cr.cpj.compact(input)?
+    return std.text.join(stdnum.words([stdnum.at(number, 0i64)?, stdnum.part(number, 1i64, 4i64), stdnum.part(number, 4i64, std.i64.MAX)]), "-")
+}
+
+/// Check if the number is a valid Costa Rica CPJ number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

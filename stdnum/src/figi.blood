@@ -1,0 +1,61 @@
+// Adapted from python-stdnum 2.2, figi.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2018 Arthur de Jong
+
+namespace stdnum.figi
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return std.text.upper(stdnum.clean(input, " ", 1024)?)
+}
+
+/// Calculate the check digits for the number.
+pub fn calc_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    let alphabet: str = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    let acc1: Vec<str> = []
+    let seq3: str = stdnum.part(input, 0, 11i64)
+    for idx2 in 0..stdnum.size(seq3).to_u64() {
+        acc1.push(std.text.show((stdnum.index(alphabet, stdnum.at(seq3, idx2.to_i64())?)? * ((stdnum.numbers([1i64, 2i64])).get_cloned((stdnum.modulo((idx2.to_i64() + 0i64), 2i64)).to_u64()) ?? { fail .InvalidLength }))))
+    }
+    let number: str = std.text.join(acc1, "")
+    let acc4: i64 = 0
+    let seq6: str = number
+    for idx5 in 0..stdnum.size(seq6).to_u64() {
+        acc4 += stdnum.decimal(stdnum.at(seq6, idx5.to_i64())?)?
+    }
+    return std.text.show(stdnum.modulo((10i64 - acc4), 10i64))
+}
+
+/// Check if the number provided is a valid FIGI.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.figi.compact(input)?
+    let acc1: bool = true
+    let seq3: str = number
+    for idx2 in 0..stdnum.size(seq3).to_u64() {
+        if !(((("0123456789BCDFGHJKLMNPQRSTVWXYZ").contains(stdnum.at(seq3, idx2.to_i64())?)))) { acc1 = false; break }
+    }
+    if !(acc1) {
+        fail .InvalidFormat
+    }
+    if stdnum.size(number) != 12i64 {
+        fail .InvalidLength
+    }
+    if (stdnum.isdigits(stdnum.at(number, 0i64)?) || stdnum.isdigits(stdnum.at(number, 1i64)?)) {
+        fail .InvalidFormat
+    }
+    if (((stdnum.words(["BS", "BM", "GG", "GB", "VG"])).contains(stdnum.part(number, 0, 2i64)))) {
+        fail .InvalidComponent
+    }
+    if stdnum.at(number, 2i64)? != "G" {
+        fail .InvalidComponent
+    }
+    if stdnum.figi.calc_check_digit(stdnum.part(number, 0, -1i64))? != stdnum.at(number, -1i64)? {
+        fail .InvalidChecksum
+    }
+    return number
+}
+
+/// Check if the number provided is a valid FIGI.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

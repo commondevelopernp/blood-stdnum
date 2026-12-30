@@ -1,0 +1,29 @@
+// Adapted from python-stdnum 2.2, se/vat.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2012, 2013 Arthur de Jong
+
+namespace stdnum.se.vat
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = std.text.upper(stdnum.clean(input, " -.", 1024)?)
+    if (number.starts_with("SE")) {
+        number = stdnum.part(number, 2i64, std.i64.MAX)
+    }
+    return number
+}
+
+/// Check if the number is a valid VAT number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.se.vat.compact(input)?
+    if (!(stdnum.isdigits(number)) || ((stdnum.part(number, -2i64, std.i64.MAX) != "01"))) {
+        fail .InvalidFormat
+    }
+    let _ = stdnum.se.orgnr.validate(stdnum.part(number, 0, -2i64))?
+    return number
+}
+
+/// Check if the number is a valid VAT number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

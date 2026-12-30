@@ -1,0 +1,36 @@
+// Adapted from python-stdnum 2.2, il/hp.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2020 Leandro Regueiro
+
+namespace stdnum.il.hp
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.clean(input, " -", 1024)?
+}
+
+/// Check if the number provided is a valid ID.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.il.hp.compact(input)?
+    if stdnum.size(number) != 9i64 {
+        fail .InvalidLength
+    }
+    if (!(stdnum.isdigits(number)) || ((stdnum.size(stdnum.strip(number, "0", true, false)) <= 0i64))) {
+        fail .InvalidFormat
+    }
+    if stdnum.at(number, 0i64)? != "5" {
+        fail .InvalidComponent
+    }
+    let _ = stdnum.luhn.validate(number)?
+    return number
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.il.hp.compact(input)?
+}
+
+/// Check if the number provided is a valid ID.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

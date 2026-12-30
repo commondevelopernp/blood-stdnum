@@ -1,0 +1,150 @@
+// Adapted from python-stdnum 2.2, isan.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2010, 2011, 2012, 2013 Arthur de Jong
+
+namespace stdnum.isan
+
+/// Split the number into a root, an episode or part, a check digit a version and another check
+/// digit.
+pub fn split(input: str) -> Vec<str> fails { stdnum.ValidationError } {
+    let number: str = std.text.upper(stdnum.clean(input, " -", 1024)?)
+    if (((stdnum.size(number) == 17i64)) || ((stdnum.size(number) == 26i64))) {
+        return stdnum.words([stdnum.part(number, 0i64, 12i64), stdnum.part(number, 12i64, 16i64), stdnum.at(number, 16i64)?, stdnum.part(number, 17i64, 25i64), stdnum.part(number, 25i64, std.i64.MAX)])
+    } else {
+        if stdnum.size(number) > 16i64 {
+            return stdnum.words([stdnum.part(number, 0i64, 12i64), stdnum.part(number, 12i64, 16i64), "", stdnum.part(number, 16i64, 24i64), stdnum.part(number, 24i64, std.i64.MAX)])
+        } else {
+            return stdnum.words([stdnum.part(number, 0i64, 12i64), stdnum.part(number, 12i64, 16i64), stdnum.part(number, 16i64, std.i64.MAX), "", ""])
+        }
+    }
+}
+
+/// Convert the ISAN to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    compact_with(input, true)?
+}
+
+pub fn compact_with(input: str, arg_strip_check_digits: bool) -> str fails { stdnum.ValidationError } {
+    let parts: Vec<str> = stdnum.isan.split(input)?
+    if arg_strip_check_digits {
+        return std.text.join([
+            (parts.get_cloned(0i64.to_u64()) ?? { fail .InvalidLength }),
+            (parts.get_cloned(1i64.to_u64()) ?? { fail .InvalidLength }),
+            (parts.get_cloned(3i64.to_u64()) ?? { fail .InvalidLength }),
+        ], "")
+    }
+    return std.text.join(parts, "")
+}
+
+/// Check if the number provided is a valid ISAN.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    validate_with(input, false, false)?
+}
+
+pub fn validate_with(input: str, arg_strip_check_digits: bool, arg_add_check_digits: bool) -> str fails { stdnum.ValidationError } {
+    let parts1 = stdnum.isan.split(input)?
+    let v_root: str = (parts1.get_cloned(0i64.to_u64()) ?? { fail .InvalidLength })
+    let v_episode: str = (parts1.get_cloned(1i64.to_u64()) ?? { fail .InvalidLength })
+    let v_check1: str = (parts1.get_cloned(2i64.to_u64()) ?? { fail .InvalidLength })
+    let v_version: str = (parts1.get_cloned(3i64.to_u64()) ?? { fail .InvalidLength })
+    let v_check2: str = (parts1.get_cloned(4i64.to_u64()) ?? { fail .InvalidLength })
+    let seq3: str = stdnum.concat(stdnum.concat(v_root, v_episode), v_version)
+    for idx2 in 0..stdnum.size(seq3).to_u64() {
+        if !("0123456789ABCDEF").contains(stdnum.at(seq3, idx2.to_i64())?) {
+            fail .InvalidFormat
+        }
+    }
+    if (((stdnum.size(v_root) != 12i64)) || ((stdnum.size(v_episode) != 4i64)) || ((!(stdnum.numbers([0i64, 1i64])).contains(stdnum.size(v_check1)))) || ((!(stdnum.numbers([0i64, 8i64])).contains(stdnum.size(v_version)))) || ((!(stdnum.numbers([0i64, 1i64])).contains(stdnum.size(v_check1))))) {
+        fail .InvalidLength
+    }
+    if arg_strip_check_digits {
+        v_check1 = ""
+        v_check2 = ""
+    }
+    if !v_check1.is_empty() {
+        let _ = stdnum.iso7064.mod_37_36.validate(stdnum.concat(stdnum.concat(v_root, v_episode), v_check1))?
+    }
+    if !v_check2.is_empty() {
+        let _ = stdnum.iso7064.mod_37_36.validate(stdnum.concat(stdnum.concat(stdnum.concat(v_root, v_episode), v_version), v_check2))?
+    }
+    if (arg_add_check_digits && !(!v_check1.is_empty())) {
+        v_check1 = stdnum.iso7064.mod_37_36.calc_check_digit(stdnum.concat(v_root, v_episode))?
+    }
+    if (arg_add_check_digits && !(!v_check2.is_empty()) && !v_version.is_empty()) {
+        v_check2 = stdnum.iso7064.mod_37_36.calc_check_digit(stdnum.concat(stdnum.concat(v_root, v_episode), v_version))?
+    }
+    return std.text.join([
+        v_root,
+        v_episode,
+        v_check1,
+        v_version,
+        v_check2,
+    ], "")
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    format_with(input, "-", false, true)?
+}
+
+pub fn format_with(input: str, arg_separator: str, arg_strip_check_digits: bool, arg_add_check_digits: bool) -> str fails { stdnum.ValidationError } {
+    let parts1 = stdnum.isan.split(input)?
+    let v_root: str = (parts1.get_cloned(0i64.to_u64()) ?? { fail .InvalidLength })
+    let v_episode: str = (parts1.get_cloned(1i64.to_u64()) ?? { fail .InvalidLength })
+    let v_check1: str = (parts1.get_cloned(2i64.to_u64()) ?? { fail .InvalidLength })
+    let v_version: str = (parts1.get_cloned(3i64.to_u64()) ?? { fail .InvalidLength })
+    let v_check2: str = (parts1.get_cloned(4i64.to_u64()) ?? { fail .InvalidLength })
+    if arg_strip_check_digits {
+        v_check1 = ""
+        v_check2 = ""
+    }
+    if (arg_add_check_digits && !(!v_check1.is_empty())) {
+        v_check1 = stdnum.iso7064.mod_37_36.calc_check_digit(stdnum.concat(v_root, v_episode))?
+    }
+    if (arg_add_check_digits && !(!v_check2.is_empty()) && !v_version.is_empty()) {
+        v_check2 = stdnum.iso7064.mod_37_36.calc_check_digit(stdnum.concat(stdnum.concat(v_root, v_episode), v_version))?
+    }
+    let acc2: Vec<str> = []
+    for idx3 in 0..std.num.max(0i64, (12i64 - 0i64 + 4i64 - 1) / 4i64).to_u64() {
+        acc2.push(stdnum.part(v_root, (0i64 + idx3.to_i64() * 4i64), ((0i64 + idx3.to_i64() * 4i64) + 4i64)))
+    }
+    let parts: Vec<str> = acc2
+    parts.push(v_episode)
+    if !v_check1.is_empty() {
+        parts.push(v_check1)
+    }
+    if !v_version.is_empty() {
+        parts.push(stdnum.part(v_version, 0i64, 4i64))
+        parts.push(stdnum.part(v_version, 4i64, std.i64.MAX))
+    }
+    if !v_check2.is_empty() {
+        parts.push(v_check2)
+    }
+    return std.text.join(parts, arg_separator)
+}
+
+/// Convert the number to its binary representation (without the check digits).
+pub fn to_binary(input: str) -> Vec<u8> fails { stdnum.ValidationError } {
+    return std.enc.hex_decode_vec(compact(input)?) ?? { fail .InvalidFormat }
+}
+
+/// Return the XML form of the ISAN as a string.
+pub fn to_xml(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.isan.format_with(input, "-", true, false)?
+    return stdnum.concat("<ISAN root=\"", stdnum.concat(stdnum.part(number, 0i64, 14i64), stdnum.concat("\" episode=\"", stdnum.concat(stdnum.part(number, 15i64, 19i64), stdnum.concat("\" version=\"", stdnum.concat(stdnum.part(number, 20i64, std.i64.MAX), "\" />"))))))
+}
+
+/// Return the URN representation of the ISAN.
+pub fn to_urn(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.concat("URN:ISAN:", stdnum.isan.format_with(input, "-", false, true)?)
+}
+
+/// Check if the number provided is a valid ISAN.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}
+
+pub fn is_valid_with(input: str, arg_strip_check_digits: bool, arg_add_check_digits: bool) -> bool {
+    let n = validate_with(input, arg_strip_check_digits, arg_add_check_digits) ?? { return false }
+    !n.is_empty()
+}

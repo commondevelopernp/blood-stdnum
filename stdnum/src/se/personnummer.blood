@@ -1,0 +1,77 @@
+// Adapted from python-stdnum 2.2, se/personnummer.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2018 Ilya Vihtinsky
+// Copyright (C) 2018-2020 Arthur de Jong
+// Copyright (C) 2020 Leon Sandøy
+
+namespace stdnum.se.personnummer
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.clean(input, " :", 1024)?
+    if ((((stdnum.numbers([10i64, 12i64])).contains(stdnum.size(number)))) && ((!("-+").contains(stdnum.at(number, -5i64)?)))) {
+        number = stdnum.concat(stdnum.part(number, 0, -4i64), stdnum.concat("-", stdnum.part(number, -4i64, std.i64.MAX)))
+    }
+    return stdnum.concat(((stdnum.part(number, 0, -5i64)).replace("-", "")).replace("+", ""), stdnum.part(number, -5i64, std.i64.MAX))
+}
+
+pub fn get_birth_date(input: str) -> str needs { std.sys.Clock } fails { stdnum.ValidationError } {
+    let year: i64 = 0
+    let month: i64 = 0
+    let day: i64 = 0
+    let century: i64 = 0
+    let number: str = stdnum.se.personnummer.compact(input)?
+    if stdnum.size(number) == 13i64 {
+        year = stdnum.decimal(stdnum.part(number, 0i64, 4i64))?
+        month = stdnum.decimal(stdnum.part(number, 4i64, 6i64))?
+        day = stdnum.decimal(stdnum.part(number, 6i64, 8i64))?
+    } else {
+        year = stdnum.year()?
+        century = (year / 100i64)
+        if stdnum.decimal(stdnum.part(number, 0i64, 2i64))? > stdnum.modulo(year, 100i64) {
+            century = (century - 1i64)
+        }
+        if stdnum.at(number, -5i64)? == "+" {
+            century = (century - 1i64)
+        }
+        year = stdnum.decimal(stdnum.concat(std.text.show(century), stdnum.part(number, 0i64, 2i64)))?
+        month = stdnum.decimal(stdnum.part(number, 2i64, 4i64))?
+        day = stdnum.decimal(stdnum.part(number, 4i64, 6i64))?
+    }
+    return stdnum.calendar(year, month, day)?
+}
+
+/// Get the person's birth gender ('M' or 'F').
+pub fn get_gender(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.se.personnummer.compact(input)?
+    if (stdnum.remainder(stdnum.at(number, -2i64)?, 2i64)? != 0) {
+        return "M"
+    } else {
+        return "F"
+    }
+}
+
+/// Check if the number is a valid identity number.
+pub fn validate(input: str) -> str needs { std.sys.Clock } fails { stdnum.ValidationError } {
+    let number: str = stdnum.se.personnummer.compact(input)?
+    if ((!(stdnum.numbers([11i64, 13i64])).contains(stdnum.size(number)))) {
+        fail .InvalidLength
+    }
+    let digits: str = stdnum.concat(stdnum.part(number, 0, -5i64), stdnum.part(number, -4i64, std.i64.MAX))
+    if (((!("-+").contains(stdnum.at(number, -5i64)?))) || !(stdnum.isdigits(digits))) {
+        fail .InvalidFormat
+    }
+    let _ = stdnum.se.personnummer.get_birth_date(number)?
+    let _ = stdnum.luhn.validate(stdnum.part(digits, -10i64, std.i64.MAX))?
+    return number
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.se.personnummer.compact(input)?
+}
+
+/// Check if the number is a valid identity number.
+pub fn is_valid(number: str) -> bool needs { std.sys.Clock } {
+    (try validate(number)).is_ok()
+}

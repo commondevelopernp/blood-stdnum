@@ -1,0 +1,67 @@
+// Adapted from python-stdnum 2.2, in_/pan.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2017 Srikanth Lakshmanan
+// Copyright (C) 2021 Gaurav Chauhan
+
+namespace stdnum.in_.pan
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return std.text.upper(stdnum.clean(input, " -", 1024)?)
+}
+
+/// Check if the number provided is a valid PAN.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.in_.pan.compact(input)?
+    if stdnum.size(number) != 10i64 {
+        fail .InvalidLength
+    }
+    if stdnum.captures(r"^[A-Z]{5}[0-9]{4}[A-Z]$", number).is_empty() {
+        fail .InvalidFormat
+    }
+    if ((!(stdnum.words(["A", "B", "C", "F", "G", "H", "L", "J", "P", "T", "K"])).contains(stdnum.at(number, 3i64)?))) {
+        fail .InvalidComponent
+    }
+    if stdnum.part(number, 5i64, 9i64) == "0000" {
+        fail .InvalidComponent
+    }
+    return number
+}
+
+pub fn info(input: str) -> Map<str, str> fails { stdnum.ValidationError } {
+    let n = compact(input)?
+    let holder = match stdnum.at(n, 3)? {
+        "A" => "Association of Persons (AOP)",
+        "B" => "Body of Individuals (BOI)",
+        "C" => "Company",
+        "F" => "Firm/Limited Liability Partnership",
+        "G" => "Government Agency",
+        "H" => "Hindu Undivided Family (HUF)",
+        "L" => "Local Authority",
+        "J" => "Artificial Juridical Person",
+        "P" => "Individual",
+        "T" => "Trust",
+        "K" => "Krish (Trust Krish)",
+        _ => { fail .InvalidComponent }
+    }
+    let props: Map<str, str> = Map.new()
+    props.insert("holder_type", holder.clone())
+    props.insert("card_holder_type", holder.clone())
+    props.insert("initial", stdnum.at(n, 4)?)
+    return props
+}
+
+/// Mask the PAN as per Central Board of Direct Taxes (CBDT) masking standard.
+pub fn mask(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.in_.pan.compact(input)?
+    return std.text.join([
+        stdnum.part(number, 0, 5i64),
+        "XXXX",
+        stdnum.part(number, -1i64, std.i64.MAX),
+    ], "")
+}
+
+/// Check if the number provided is a valid PAN.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

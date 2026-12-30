@@ -1,0 +1,146 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Examples and reference outputs from python-stdnum 2.2. See NOTICE.md.
+namespace stdnum.tests
+
+test "reference be.bis" {
+    provide { std.sys.Clock.Live } {
+        assert stdnum.be.bis.validate("98.47.28-997.65")? == "98472899765"
+        assert stdnum.be.bis.is_valid("98.47.28-997.65")
+        assert !stdnum.be.bis.is_valid("12345678901")
+        assert stdnum.be.bis.compact("98.47.28-997.65")? == "98472899765"
+        assert stdnum.be.bis.format("98.47.28-997.65")? == "98.47.28-997.65"
+        assert stdnum.be.bis.get_birth_year("98.47.28-997.65")? == .Some(1998i64)
+        assert stdnum.be.bis.get_birth_month("98.47.28-997.65")? == .Some(7i64)
+        assert stdnum.be.bis.get_birth_date("98.47.28-997.65")? == "1998-07-28"
+        assert stdnum.be.bis.get_gender("98.47.28-997.65")? == "M"
+    }
+}
+
+test "reference be.eid" {
+    assert stdnum.be.eid.validate("000-0011032-71")? == "000001103271"
+    assert stdnum.be.eid.is_valid("000-0011032-71")
+    assert !stdnum.be.eid.is_valid("000-0011032-25")
+    assert stdnum.be.eid.compact("000-0011032-71")? == "000001103271"
+    assert stdnum.be.eid.format("000-0011032-71")? == "000-0011032-71"
+}
+
+test "reference be.iban" {
+    assert stdnum.be.iban.validate("BE32 123-4567890-02")? == "BE32123456789002"
+    assert stdnum.be.iban.is_valid("BE32 123-4567890-02")
+    assert !stdnum.be.iban.is_valid("BE41091811735141")
+    assert stdnum.be.iban.to_bic("BE32 123-4567890-02")? == "CTBKBEBX"
+    assert stdnum.be.iban.compact("BE32 123-4567890-02")? == "BE32123456789002"
+    assert stdnum.be.iban.format("BE32 123-4567890-02")? == "BE32 1234 5678 9002"
+}
+
+test "reference be.nn" {
+    provide { std.sys.Clock.Live } {
+        assert stdnum.be.nn.validate("85.07.30-033 28")? == "85073003328"
+        assert stdnum.be.nn.is_valid("85.07.30-033 28")
+        assert !stdnum.be.nn.is_valid("12345678901")
+        assert stdnum.be.nn.compact("85.07.30-033 28")? == "85073003328"
+        assert stdnum.be.nn.format("85.07.30-033 28")? == "85.07.30-033.28"
+        assert stdnum.be.nn.get_birth_year("85.07.30-033 28")? == .Some(1985i64)
+        assert stdnum.be.nn.get_birth_month("85.07.30-033 28")? == .Some(7i64)
+        assert stdnum.be.nn.get_birth_date("85.07.30-033 28")? == "1985-07-30"
+        assert stdnum.be.nn.get_gender("85.07.30-033 28")? == "M"
+    }
+}
+
+test "reference be.ogm_vcs" {
+    assert stdnum.be.ogm_vcs.validate("+++010/8068/17183+++")? == "010806817183"
+    assert stdnum.be.ogm_vcs.is_valid("+++010/8068/17183+++")
+    assert !stdnum.be.ogm_vcs.is_valid("010/8068/17180")
+    assert stdnum.be.ogm_vcs.compact("+++010/8068/17183+++")? == "010806817183"
+    assert stdnum.be.ogm_vcs.calc_check_digits("0108068171")? == "83"
+    assert stdnum.be.ogm_vcs.format("+++010/8068/17183+++")? == "010/8068/17183"
+}
+
+test "reference be.ssn" {
+    provide { std.sys.Clock.Live } {
+        assert stdnum.be.ssn.validate("85.07.30-033 28")? == "85073003328"
+        assert stdnum.be.ssn.is_valid("85.07.30-033 28")
+        assert !stdnum.be.ssn.is_valid("12345678901")
+        assert stdnum.be.ssn.compact("85.07.30-033 28")? == "85073003328"
+        assert stdnum.be.ssn.guess_type("85.07.30-033 28")? == "nn"
+        assert stdnum.be.ssn.format("85.07.30-033 28")? == "85.07.30-033.28"
+        assert stdnum.be.ssn.get_birth_year("85.07.30-033 28")? == .Some(1985i64)
+        assert stdnum.be.ssn.get_birth_month("85.07.30-033 28")? == .Some(7i64)
+        assert stdnum.be.ssn.get_birth_date("85.07.30-033 28")? == "1985-07-30"
+        assert stdnum.be.ssn.get_gender("85.07.30-033 28")? == "M"
+    }
+}
+
+test "reference be.vat" {
+    assert stdnum.be.vat.validate("BE403019261")? == "0403019261"
+    assert stdnum.be.vat.is_valid("BE403019261")
+    assert !stdnum.be.vat.is_valid("BE431150351")
+    assert stdnum.be.vat.compact("BE403019261")? == "0403019261"
+    assert stdnum.be.vat.checksum("0403019261")? == 0
+}
+
+test "reference bg.egn" {
+    assert stdnum.bg.egn.validate("752316 926 3")? == "7523169263"
+    assert stdnum.bg.egn.is_valid("752316 926 3")
+    assert !stdnum.bg.egn.is_valid("7552A10004")
+    assert stdnum.bg.egn.compact("752316 926 3")? == "7523169263"
+    assert stdnum.bg.egn.calc_check_digit("752316926")? == "3"
+    assert stdnum.bg.egn.get_birth_date("752316 926 3")? == "1875-03-16"
+}
+
+test "reference bg.pnf" {
+    assert stdnum.bg.pnf.validate("7111 042 925")? == "7111042925"
+    assert stdnum.bg.pnf.is_valid("7111 042 925")
+    assert !stdnum.bg.pnf.is_valid("7111042922")
+    assert stdnum.bg.pnf.compact("7111 042 925")? == "7111042925"
+    assert stdnum.bg.pnf.calc_check_digit("711104292")? == "5"
+}
+
+test "reference bg.vat" {
+    assert stdnum.bg.vat.validate("BG 175 074 752")? == "175074752"
+    assert stdnum.bg.vat.is_valid("BG 175 074 752")
+    assert !stdnum.bg.vat.is_valid("175074751")
+    assert stdnum.bg.vat.compact("BG 175 074 752")? == "175074752"
+    assert stdnum.bg.vat.calc_check_digit_legal("175074752")? == "9"
+    assert stdnum.bg.vat.calc_check_digit_other("175074752")? == "10"
+}
+
+test "reference bic" {
+    assert stdnum.bic.validate("AGRIFRPP882")? == "AGRIFRPP882"
+    assert stdnum.bic.is_valid("AGRIFRPP882")
+    assert !stdnum.bic.is_valid("AGRIFRPP8")
+    assert stdnum.bic.compact("AGRIFRPP882")? == "AGRIFRPP882"
+    assert stdnum.bic.format("AGRIFRPP882")? == "AGRIFRPP882"
+}
+
+test "reference bitcoin" {
+    assert stdnum.bitcoin.validate("1NEDqZPvTWRaoho48qXuLLsrYomMXPABfD")? == "1NEDqZPvTWRaoho48qXuLLsrYomMXPABfD"
+    assert stdnum.bitcoin.is_valid("1NEDqZPvTWRaoho48qXuLLsrYomMXPABfD")
+    assert !stdnum.bitcoin.is_valid("1NEDqZPvTWRaoho48qXuLLsrYomMXPABfX")
+    assert stdnum.bitcoin.compact("1NEDqZPvTWRaoho48qXuLLsrYomMXPABfD")? == "1NEDqZPvTWRaoho48qXuLLsrYomMXPABfD"
+}
+
+test "reference br.cnpj" {
+    assert stdnum.br.cnpj.validate("16.727.230/0001-97")? == "16727230000197"
+    assert stdnum.br.cnpj.is_valid("16.727.230/0001-97")
+    assert !stdnum.br.cnpj.is_valid("16.727.230.0001-98")
+    assert stdnum.br.cnpj.compact("16.727.230/0001-97")? == "16727230000197"
+    assert stdnum.br.cnpj.calc_check_digits("167272300001")? == "97"
+    assert stdnum.br.cnpj.format("16.727.230/0001-97")? == "16.727.230/0001-97"
+}
+
+test "reference br.cpf" {
+    assert stdnum.br.cpf.validate("390.533.447-05")? == "39053344705"
+    assert stdnum.br.cpf.is_valid("390.533.447-05")
+    assert !stdnum.br.cpf.is_valid("231.002.999-00")
+    assert stdnum.br.cpf.compact("390.533.447-05")? == "39053344705"
+    assert stdnum.br.cpf.format("390.533.447-05")? == "390.533.447-05"
+}
+
+test "reference by.unp" {
+    assert stdnum.by.unp.validate("200988541")? == "200988541"
+    assert stdnum.by.unp.is_valid("200988541")
+    assert !stdnum.by.unp.is_valid("200988542")
+    assert stdnum.by.unp.compact("200988541")? == "200988541"
+    assert stdnum.by.unp.calc_check_digit("20098854")? == "1"
+}

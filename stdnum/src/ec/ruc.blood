@@ -1,0 +1,67 @@
+// Adapted from python-stdnum 2.2, ec/ruc.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2014 Jonathan Finlay
+// Copyright (C) 2014-2021 Arthur de Jong
+
+namespace stdnum.ec.ruc
+
+pub fn _checksum(input: str, arg_weights: Vec<i64>) -> i64 fails { stdnum.ValidationError } {
+    let acc1: i64 = 0
+    let seq3: Vec<i64> = arg_weights.clone()
+    let seq4: str = input.clone()
+    for idx2 in 0..std.num.min(seq3.len(), stdnum.size(seq4).to_u64()) {
+        acc1 += (seq3[idx2] * stdnum.decimal(stdnum.at(seq4, idx2.to_i64())?)?)
+    }
+    return stdnum.modulo(acc1, 11i64)
+}
+
+pub fn _validate_natural(input: str) -> str fails { stdnum.ValidationError } {
+    if stdnum.part(input, -3i64, std.i64.MAX) == "000" {
+        fail .InvalidComponent
+    }
+    let _ = stdnum.ec.ci.validate(stdnum.part(input, 0, 10i64))?
+    return input.clone()
+}
+
+pub fn _validate_public(input: str) -> str fails { stdnum.ValidationError } {
+    if stdnum.part(input, -4i64, std.i64.MAX) == "0000" {
+        fail .InvalidComponent
+    }
+    if stdnum.ec.ruc._checksum(stdnum.part(input, 0, 9i64), stdnum.numbers([3i64, 2i64, 7i64, 6i64, 5i64, 4i64, 3i64, 2i64, 1i64]))? != 0i64 {
+        fail .InvalidChecksum
+    }
+    return input.clone()
+}
+
+pub fn _validate_juridical(input: str) -> str fails { stdnum.ValidationError } {
+    if stdnum.part(input, -3i64, std.i64.MAX) == "000" {
+        fail .InvalidComponent
+    }
+    if stdnum.ec.ruc._checksum(stdnum.part(input, 0, 10i64), stdnum.numbers([4i64, 3i64, 2i64, 7i64, 6i64, 5i64, 4i64, 3i64, 2i64, 1i64]))? != 0i64 {
+        fail .InvalidChecksum
+    }
+    return input.clone()
+}
+
+/// Check if the number provided is a valid RUC number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let n = compact(input)?
+    if stdnum.size(n) != 13 { fail .InvalidLength }
+    if !stdnum.isdigits(n) { fail .InvalidFormat }
+    let area = stdnum.part(n, 0, 2)
+    if (area < "01" || area > "24") && area != "30" && area != "50" { fail .InvalidComponent }
+    let kind = n.byte(2)
+    if kind < 54 { return _validate_natural(n)? }
+    if kind == 54 { return _validate_public(n) ?? _validate_natural(n)? }
+    if kind == 57 { return _validate_public(n) ?? _validate_juridical(n)? }
+    fail .InvalidComponent
+}
+
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.ec.ci.compact(input)?
+}
+
+/// Check if the number provided is a valid RUC number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

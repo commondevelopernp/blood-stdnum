@@ -1,0 +1,50 @@
+// Adapted from python-stdnum 2.2, pe/cui.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2019 Arthur de Jong
+
+namespace stdnum.pe.cui
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return std.text.upper(stdnum.clean(input, " -", 1024)?)
+}
+
+/// Calculate the possible check digits for the CUI.
+pub fn calc_check_digits(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.pe.cui.compact(input)?
+    let weights: Vec<i64> = stdnum.numbers([3i64, 2i64, 7i64, 6i64, 5i64, 4i64, 3i64, 2i64])
+    let acc1: i64 = 0
+    let seq3: Vec<i64> = weights
+    let seq4: str = number
+    for idx2 in 0..std.num.min(seq3.len(), stdnum.size(seq4).to_u64()) {
+        acc1 += (seq3[idx2] * stdnum.decimal(stdnum.at(seq4, idx2.to_i64())?)?)
+    }
+    let v_c: i64 = stdnum.modulo(acc1, 11i64)
+    return stdnum.concat(stdnum.at("65432110987", v_c)?, stdnum.at("KJIHGFEDCBA", v_c)?)
+}
+
+/// Convert the number to a valid RUC.
+pub fn to_ruc(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.concat("10", stdnum.part(stdnum.pe.cui.compact(input)?, 0, 8i64))
+    return stdnum.concat(number, stdnum.pe.ruc.calc_check_digit(number)?)
+}
+
+/// Check if the number provided is a valid CUI.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.pe.cui.compact(input)?
+    if ((!(stdnum.numbers([8i64, 9i64])).contains(stdnum.size(number)))) {
+        fail .InvalidLength
+    }
+    if !(stdnum.isdigits(stdnum.part(number, 0, 8i64))) {
+        fail .InvalidFormat
+    }
+    if (((stdnum.size(number) > 8i64)) && ((!(stdnum.pe.cui.calc_check_digits(number)?).contains(stdnum.at(number, -1i64)?)))) {
+        fail .InvalidChecksum
+    }
+    return number
+}
+
+/// Check if the number provided is a valid CUI.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

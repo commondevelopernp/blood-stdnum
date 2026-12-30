@@ -1,0 +1,30 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+namespace stdnum.tests
+
+test "malformed text never aborts a registered validator" {
+    provide { std.sys.Clock.Live } {
+        let inputs: Vec<str> = ["", "¿𝟘-中∕🙂", "９—", "  ", "ß", "0000000000000000000000000000000000000000"]
+        for key in stdnum.formats() {
+            for raw in inputs {
+                let expected = stdnum.validate(key, raw) ?? ""
+                assert stdnum.is_valid(key, raw) == !expected.is_empty()
+            }
+        }
+    }
+}
+
+test "reject oversized input before normalization" {
+    let long_text = std.text.repeat(" ", 1024)
+    assert (try stdnum.es.dni.validate(stdnum.concat(long_text, "54362315K"))) is .Err(.InvalidLength)
+    assert (try stdnum.clean("😀😀", "", 1)) is .Err(.InvalidLength)
+    assert (try stdnum.luhn.validate(std.text.repeat("0", 1048577))) is .Err(.InvalidLength)
+}
+
+test "invalid options fail without arithmetic or indexing traps" {
+    assert !stdnum.luhn.is_valid_with("0", "")
+    assert !stdnum.iso7064.mod_37_36.is_valid_with("0", "0")
+    let bad: Vec<Vec<i64>> = [[-1]]
+    assert !stdnum.damm.is_valid_with("0", bad)
+    assert !stdnum.damm.is_valid_with("9", bad)
+    assert (try stdnum.remainder("123", 0)) is .Err(.InvalidFormat)
+}

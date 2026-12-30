@@ -1,0 +1,35 @@
+// Adapted from python-stdnum 2.2, at/postleitzahl.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2018 Arthur de Jong
+
+namespace stdnum.at.postleitzahl
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.clean(input, "", 1024)?
+}
+
+pub fn info(input: str) -> Map<str, str> fails { stdnum.ValidationError } {
+    let props = stdnum.numdb.lookup("at/postleitzahl", compact(input)?)
+    return props
+}
+
+/// Check if the number is a valid postal code.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.at.postleitzahl.compact(input)?
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if stdnum.size(number) != 4i64 {
+        fail .InvalidLength
+    }
+    if !(!(stdnum.at.postleitzahl.info(number)?).is_empty()) {
+        fail .InvalidComponent
+    }
+    return number
+}
+
+/// Check if the number is a valid postal code.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

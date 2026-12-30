@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Examples and reference outputs from python-stdnum 2.2. See NOTICE.md.
+namespace stdnum.tests
+
+test "reference om.vat" {
+    assert stdnum.om.vat.validate("OM1100006083")? == "OM1100006083"
+    assert stdnum.om.vat.is_valid("OM1100006083")
+    assert !stdnum.om.vat.is_valid("OM1100006084")
+    assert stdnum.om.vat.compact("OM1100006083")? == "OM1100006083"
+    assert stdnum.om.vat.calc_check_digit("OM110000608")? == "3"
+}

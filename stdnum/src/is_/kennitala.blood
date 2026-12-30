@@ -1,0 +1,64 @@
+// Adapted from python-stdnum 2.2, is_/kennitala.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2015 Tuomas Toivonen
+// Copyright (C) 2015 Arthur de Jong
+
+namespace stdnum.is_.kennitala
+
+/// Convert the kennitala to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return std.text.upper(stdnum.clean(input, "-", 1024)?)
+}
+
+/// Calculate the checksum.
+pub fn checksum(input: str) -> i64 fails { stdnum.ValidationError } {
+    let weights: Vec<i64> = stdnum.numbers([3i64, 2i64, 7i64, 6i64, 5i64, 4i64, 3i64, 2i64, 1i64, 0i64])
+    let acc1: i64 = 0
+    let seq3: Vec<i64> = weights
+    let seq4: str = input.clone()
+    for idx2 in 0..std.num.min(seq3.len(), stdnum.size(seq4).to_u64()) {
+        acc1 += (seq3[idx2] * stdnum.decimal(stdnum.at(seq4, idx2.to_i64())?)?)
+    }
+    return stdnum.modulo(acc1, 11i64)
+}
+
+/// Check if the number provided is a valid kennitala.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.is_.kennitala.compact(input)?
+    let v_match: Vec<str> = stdnum.captures(r"^([01234567][0-9])([01][0-9])([0-9][0-9])([0-9][0-9])([0-9])([09])$", number)
+    if !(!v_match.is_empty()) {
+        fail .InvalidFormat
+    }
+    let day: i64 = stdnum.decimal((v_match.get_cloned(1) ?? ""))?
+    let month: i64 = stdnum.decimal((v_match.get_cloned(2) ?? ""))?
+    let year: i64 = stdnum.decimal((v_match.get_cloned(3) ?? ""))?
+    if (v_match.get_cloned(6) ?? "") == "9" {
+        year = (year + 1900i64)
+    } else {
+        year = (year + 2000i64)
+    }
+    if day >= 40i64 {
+        let _ = stdnum.calendar(year, month, (day - 40i64))?
+    } else {
+        let _ = stdnum.calendar(year, month, day)?
+    }
+    if stdnum.is_.kennitala.checksum(number)? != 0i64 {
+        fail .InvalidChecksum
+    }
+    return number
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.is_.kennitala.compact(input)?
+    return std.text.join([
+        stdnum.part(number, 0, 6i64),
+        "-",
+        stdnum.part(number, 6i64, std.i64.MAX),
+    ], "")
+}
+
+/// Check if the number provided is a valid HETU.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

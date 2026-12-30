@@ -1,0 +1,67 @@
+// Adapted from python-stdnum 2.2, pk/cnic.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2022 Syed Haseeb Shah
+// Copyright (C) 2022 Arthur de Jong
+
+namespace stdnum.pk.cnic
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.clean(input, "-", 1024)?
+}
+
+/// Get the person's birth gender ('M' or 'F').
+pub fn get_gender(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.pk.cnic.compact(input)?
+    if ("13579").contains(stdnum.at(number, -1i64)?) {
+        return "M"
+    } else {
+        if ("2468").contains(stdnum.at(number, -1i64)?) {
+            return "F"
+        }
+    }
+    return ""
+}
+
+/// Get the person's province.
+pub fn get_province(input: str) -> str fails { stdnum.ValidationError } {
+    return match stdnum.at(compact(input)?, 0)? {
+        "1" => "Khyber Pakhtunkhwa",
+        "2" => "FATA",
+        "3" => "Punjab",
+        "4" => "Sindh",
+        "5" => "Balochistan",
+        "6" => "Islamabad",
+        "7" => "Gilgit-Baltistan",
+        _ => { "" }
+    }
+}
+
+/// Check if the number is a valid CNIC.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.pk.cnic.compact(input)?
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if stdnum.size(number) != 13i64 {
+        fail .InvalidLength
+    }
+    if !(!(stdnum.pk.cnic.get_gender(number)?).is_empty()) {
+        fail .InvalidComponent
+    }
+    if !(!(stdnum.pk.cnic.get_province(number)?).is_empty()) {
+        fail .InvalidComponent
+    }
+    return number
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.pk.cnic.compact(input)?
+    return std.text.join(stdnum.words([stdnum.part(number, 0, 5i64), stdnum.part(number, 5i64, 12i64), stdnum.part(number, 12i64, std.i64.MAX)]), "-")
+}
+
+/// Check if the number is a valid CNIC.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

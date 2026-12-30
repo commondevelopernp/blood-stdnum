@@ -1,0 +1,63 @@
+// Adapted from python-stdnum 2.2, lt/pvm.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2012, 2013 Arthur de Jong
+
+namespace stdnum.lt.pvm
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = std.text.upper(stdnum.clean(input, " -", 1024)?)
+    if (number.starts_with("LT")) {
+        number = stdnum.part(number, 2i64, std.i64.MAX)
+    }
+    return number
+}
+
+/// Calculate the check digit.
+pub fn calc_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    let acc1: i64 = 0
+    let seq3: str = input.clone()
+    for idx2 in 0..stdnum.size(seq3).to_u64() {
+        acc1 += ((1i64 + stdnum.modulo((idx2.to_i64() + 0i64), 9i64)) * stdnum.decimal(stdnum.at(seq3, idx2.to_i64())?)?)
+    }
+    let check: i64 = stdnum.modulo(acc1, 11i64)
+    if check == 10i64 {
+        let acc4: i64 = 0
+        let seq6: str = input.clone()
+        for idx5 in 0..stdnum.size(seq6).to_u64() {
+            acc4 += ((1i64 + stdnum.modulo(((idx5.to_i64() + 0i64) + 2i64), 9i64)) * stdnum.decimal(stdnum.at(seq6, idx5.to_i64())?)?)
+        }
+        check = acc4
+    }
+    return std.text.show(stdnum.modulo(stdnum.modulo(check, 11i64), 10i64))
+}
+
+/// Check if the number is a valid VAT number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.lt.pvm.compact(input)?
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if stdnum.size(number) == 9i64 {
+        if stdnum.at(number, 7i64)? != "1" {
+            fail .InvalidComponent
+        }
+    } else {
+        if stdnum.size(number) == 12i64 {
+            if stdnum.at(number, 10i64)? != "1" {
+                fail .InvalidComponent
+            }
+        } else {
+            fail .InvalidLength
+        }
+    }
+    if stdnum.lt.pvm.calc_check_digit(stdnum.part(number, 0, -1i64))? != stdnum.at(number, -1i64)? {
+        fail .InvalidChecksum
+    }
+    return number
+}
+
+/// Check if the number is a valid VAT number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

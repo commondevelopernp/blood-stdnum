@@ -1,0 +1,42 @@
+// Adapted from python-stdnum 2.2, us/ssn.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2011-2015 Arthur de Jong
+
+namespace stdnum.us.ssn
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.clean(input, "-", 1024)?
+}
+
+/// Check if the number is a valid SSN.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let v_match: Vec<str> = stdnum.captures(r"^([0-9]{3})-?([0-9]{2})-?([0-9]{4})$", stdnum.clean(input, "", 1024)?)
+    if !(!v_match.is_empty()) {
+        fail .InvalidFormat
+    }
+    let v_area: str = (v_match.get_cloned(1) ?? "")
+    let v_group: str = (v_match.get_cloned(2) ?? "")
+    let serial: str = (v_match.get_cloned(3) ?? "")
+    if (((v_area == "000")) || ((v_area == "666")) || ((stdnum.at(v_area, 0i64)? == "9")) || ((v_group == "00")) || ((serial == "0000"))) {
+        fail .InvalidComponent
+    }
+    if (((stdnum.words(["219-09-9999", "457-55-5462", "078-05-1120"])).contains(stdnum.us.ssn.format(input)?))) {
+        fail .InvalidComponent
+    }
+    return stdnum.us.ssn.compact(input)?
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = input.clone()
+    if stdnum.size(input) == 9i64 {
+        number = stdnum.concat(stdnum.concat(stdnum.concat(stdnum.concat(stdnum.part(input, 0, 3i64), "-"), stdnum.part(input, 3i64, 5i64)), "-"), stdnum.part(input, 5i64, std.i64.MAX))
+    }
+    return number
+}
+
+/// Check if the number is a valid SSN.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

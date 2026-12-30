@@ -1,0 +1,122 @@
+// Adapted from python-stdnum 2.2, ro/cnp.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2012-2025 Arthur de Jong
+
+namespace stdnum.ro.cnp
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.clean(input, " -", 1024)?
+}
+
+/// Calculate the check digit for personal codes.
+pub fn calc_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    let weights: Vec<i64> = stdnum.numbers([2i64, 7i64, 9i64, 1i64, 4i64, 6i64, 3i64, 5i64, 8i64, 2i64, 7i64, 9i64])
+    let acc1: i64 = 0
+    let seq3: Vec<i64> = weights
+    let seq4: str = input.clone()
+    for idx2 in 0..std.num.min(seq3.len(), stdnum.size(seq4).to_u64()) {
+        acc1 += (seq3[idx2] * stdnum.decimal(stdnum.at(seq4, idx2.to_i64())?)?)
+    }
+    let check: i64 = stdnum.modulo(acc1, 11i64)
+    return (if ((check == 10i64)) { "1" } else { std.text.show(check) })
+}
+
+pub fn get_birth_date(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.ro.cnp.compact(input)?
+    let year: i64 = (stdnum.decimal(stdnum.part(number, 1i64, 3i64))? + (if (((stdnum.words(["1", "2", "3", "4", "5", "6"])).contains(stdnum.at(number, 0i64)?))) { (match stdnum.at(number, 0i64)? { "1" => 1900i64,
+            "2" => 1900i64,
+            "3" => 1800i64,
+            "4" => 1800i64,
+            "5" => 2000i64,
+            "6" => 2000i64,
+            _ => { fail .InvalidComponent } }) } else { 1900i64 }))
+    let month: i64 = stdnum.decimal(stdnum.part(number, 3i64, 5i64))?
+    let day: i64 = stdnum.decimal(stdnum.part(number, 5i64, 7i64))?
+    return stdnum.calendar(year, month, day)?
+}
+
+/// Get the county name from the number.
+pub fn get_county(input: str) -> str fails { stdnum.ValidationError } {
+    return (match stdnum.part(stdnum.ro.cnp.compact(input)?, 7i64, 9i64) { "01" => "Alba",
+            "02" => "Arad",
+            "03" => "Arges",
+            "04" => "Bacau",
+            "05" => "Bihor",
+            "06" => "Bistrita-Nasaud",
+            "07" => "Botosani",
+            "08" => "Brasov",
+            "09" => "Braila",
+            "10" => "Buzau",
+            "11" => "Caras-Severin",
+            "12" => "Cluj",
+            "13" => "Constanta",
+            "14" => "Covasna",
+            "15" => "Dambovita",
+            "16" => "Dolj",
+            "17" => "Galati",
+            "18" => "Gorj",
+            "19" => "Harghita",
+            "20" => "Hunedoara",
+            "21" => "Ialomita",
+            "22" => "Iasi",
+            "23" => "Ilfov",
+            "24" => "Maramures",
+            "25" => "Mehedinti",
+            "26" => "Mures",
+            "27" => "Neamt",
+            "28" => "Olt",
+            "29" => "Prahova",
+            "30" => "Satu Mare",
+            "31" => "Salaj",
+            "32" => "Sibiu",
+            "33" => "Suceava",
+            "34" => "Teleorman",
+            "35" => "Timis",
+            "36" => "Tulcea",
+            "37" => "Vaslui",
+            "38" => "Valcea",
+            "39" => "Vrancea",
+            "40" => "Bucuresti",
+            "41" => "Bucuresti - Sector 1",
+            "42" => "Bucuresti - Sector 2",
+            "43" => "Bucuresti - Sector 3",
+            "44" => "Bucuresti - Sector 4",
+            "45" => "Bucuresti - Sector 5",
+            "46" => "Bucuresti - Sector 6",
+            "47" => "Bucuresti - Sector 7 (desfiintat)",
+            "48" => "Bucuresti - Sector 8 (desfiintat)",
+            "51" => "Calarasi",
+            "52" => "Giurgiu",
+            "70" => "Any",
+            "80" => "Unknown",
+            "81" => "Unknown",
+            "82" => "Unknown",
+            "83" => "Unknown",
+            _ => { fail .InvalidComponent } })
+}
+
+/// Check if the number is a valid VAT number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.ro.cnp.compact(input)?
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if !("123456789").contains(stdnum.at(number, 0i64)?) {
+        fail .InvalidComponent
+    }
+    if stdnum.size(number) != 13i64 {
+        fail .InvalidLength
+    }
+    let _ = stdnum.ro.cnp.get_birth_date(number)?
+    let _ = stdnum.ro.cnp.get_county(number)?
+    if stdnum.ro.cnp.calc_check_digit(stdnum.part(number, 0, -1i64))? != stdnum.at(number, -1i64)? {
+        fail .InvalidChecksum
+    }
+    return number
+}
+
+/// Check if the number is a valid VAT number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

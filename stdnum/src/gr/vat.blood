@@ -1,0 +1,47 @@
+// Adapted from python-stdnum 2.2, gr/vat.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2012, 2013 Arthur de Jong
+
+namespace stdnum.gr.vat
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = std.text.upper(stdnum.clean(input, " -./:", 1024)?)
+    if ((number.starts_with("EL")) || (number.starts_with("GR"))) {
+        number = stdnum.part(number, 2i64, std.i64.MAX)
+    }
+    if stdnum.size(number) == 8i64 {
+        number = stdnum.concat("0", number)
+    }
+    return number
+}
+
+/// Calculate the check digit.
+pub fn calc_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    let v_checksum: i64 = 0i64
+    let seq2: str = input.clone()
+    for idx1 in 0..stdnum.size(seq2).to_u64() {
+        v_checksum = ((v_checksum * 2i64) + stdnum.decimal(stdnum.at(seq2, idx1.to_i64())?)?)
+    }
+    return std.text.show(stdnum.modulo(stdnum.modulo((v_checksum * 2i64), 11i64), 10i64))
+}
+
+/// Check if the number is a valid VAT number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.gr.vat.compact(input)?
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if stdnum.size(number) != 9i64 {
+        fail .InvalidLength
+    }
+    if stdnum.gr.vat.calc_check_digit(stdnum.part(number, 0, -1i64))? != stdnum.at(number, -1i64)? {
+        fail .InvalidChecksum
+    }
+    return number
+}
+
+/// Check if the number is a valid VAT number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

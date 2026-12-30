@@ -1,0 +1,231 @@
+namespace stdnum
+
+/// Failure categories of python-stdnum. Input is always handled as text.
+@derive(Copy, Eq)
+pub enum ValidationError { InvalidFormat, InvalidLength, InvalidChecksum, InvalidComponent }
+
+pub fn clean(s: str, remove: str, limit: i64) -> str fails { ValidationError } {
+    if limit < 0 { fail .InvalidLength }
+    if std.bytes.is_ascii(s) && !s.contains("'") && !s.contains("`") {
+        if s.len() > limit.to_u64() { fail .InvalidLength }
+        if remove.is_empty() { return s.trim() }
+    }
+    let out = ""
+    let count: i64 = 0
+    for ch in s.chars() {
+        count += 1
+        if count > limit { fail .InvalidLength }
+        let cp: u32 = ch
+        let part = match cp {
+            45 | 1418 | 1470 | 8208 | 8209 | 8210 | 8211 | 8212 | 8213 | 65123 | 65293 | 6154 | 8254 | 8259 | 175 | 727 | 65507 | 5760 | 8315 | 8331 | 8722 | 9135 | 9146 | 9147 | 9148 | 9149 | 9188 => "-",
+            42 | 1645 | 1805 | 8277 | 42510 | 65121 | 65290 | 8727 | 8902 | 10033 | 8270 | 10034 | 10035 | 10042 | 10043 | 10044 | 10045 | 10058 | 10059 => "*",
+            44 | 1548 | 8218 | 12289 | 1643 | 1644 | 8242 | 11828 | 65040 | 65104 | 65105 | 65292 | 184 => ",",
+            46 | 183 | 903 | 1748 | 12290 | 1793 | 1794 | 2096 | 3851 | 3852 | 5867 | 8226 | 8228 | 8231 | 11825 | 11827 | 12539 | 65106 | 65294 | 65381 | 65793 | 67871 | 68176 | 729 | 64434 | 64435 | 8729 | 8901 => ".",
+            47 | 2108 | 65295 | 8725 | 10187 | 10744 | 8260 => "/",
+            58 | 4961 | 5868 | 6148 | 65043 | 65306 | 65072 | 65109 => ":",
+            32 | 160 | 8192 | 8193 | 8194 | 8195 | 8196 | 8197 | 8198 | 8199 | 8200 | 8201 | 8202 | 8239 | 8287 | 12288 => " ",
+            65296 | 120782 | 120792 | 120802 | 120812 | 120822 => "0",
+            65297 | 120783 | 120793 | 120803 | 120813 | 120823 => "1",
+            65298 | 120784 | 120794 | 120804 | 120814 | 120824 => "2",
+            65299 | 120785 | 120795 | 120805 | 120815 | 120825 => "3",
+            65300 | 120786 | 120796 | 120806 | 120816 | 120826 => "4",
+            65301 | 120787 | 120797 | 120807 | 120817 | 120827 => "5",
+            65302 | 120788 | 120798 | 120808 | 120818 | 120828 => "6",
+            65303 | 120789 | 120799 | 120809 | 120819 | 120829 => "7",
+            65304 | 120790 | 120800 | 120810 | 120820 | 120830 => "8",
+            65305 | 120791 | 120801 | 120811 | 120821 | 120831 => "9",
+            39 | 96 | 180 | 702 | 703 | 697 | 699 | 700 | 712 | 768 | 769 | 786 | 787 | 1370 | 8219 | 8216 | 8217 => "'",
+            _ => {
+                let one = ""
+                std.text.push_char(mut one, ch)
+                one
+            }
+        }
+        if !remove.contains(part) { out.push(part) }
+    }
+    out.trim()
+}
+
+pub fn isdigits(s: str) -> bool {
+    if s.is_empty() { return false }
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        if b < 48 || b > 57 { return false }
+    }
+    true
+}
+
+pub fn size(s: str) -> i64 {
+    if std.bytes.is_ascii(s) { return s.len().to_i64() }
+    let count: i64 = 0
+    for c in s.chars() { count += 1 }
+    count
+}
+
+pub fn offset(pos: i64, length: i64) -> u64 {
+    std.num.clamp(if pos < 0 { length + pos } else { pos }, 0i64, length).to_u64()
+}
+
+pub fn part(s: str, first: i64, last: i64) -> str {
+    let n = size(s)
+    let a = offset(first, n)
+    let b = offset(last, n)
+    if b <= a { return "" }
+    if n == s.len().to_i64() { return s[a..b].clone() }
+    let out = ""
+    let i: u64 = 0
+    for c in s.chars() {
+        if i >= b { break }
+        if i >= a { std.text.push_char(mut out, c) }
+        i += 1
+    }
+    out
+}
+
+pub fn at(s: str, i: i64) -> str fails { ValidationError } {
+    let n = size(s)
+    let j = if i < 0 { n + i } else { i }
+    if j < 0 || j >= n { fail .InvalidLength }
+    part(s, j, j + 1).clone()
+}
+
+pub fn stride(s: str, step: i64) -> str {
+    let out = ""
+    let n = size(s)
+    let i: i64 = if step < 0 { n - 1 } else { 0 }
+    while i >= 0 && i < n && step != 0 {
+        out.push(part(s, i, i + 1))
+        i += step
+    }
+    out
+}
+
+pub fn index(s: str, needle: str) -> i64 fails { ValidationError } {
+    let i = s.find(needle) ?? { fail .InvalidFormat }
+    size(s[0..i])
+}
+
+pub fn decimal(s: str) -> i64 fails { ValidationError } {
+    if !isdigits(s) { fail .InvalidFormat }
+    std.num.parse_i64(s) ?? { fail .InvalidLength }
+}
+
+pub fn code(s: str) -> i64 fails { ValidationError } {
+    for c in s.chars() { let cp: u32 = c; return cp.to_i64() }
+    fail .InvalidFormat
+}
+
+pub fn modulo(x: i64, base: i64) -> i64 {
+    let r = x % base
+    if r < 0 { r + base } else { r }
+}
+
+pub fn remainder(s: str, base: i64) -> i64 fails { ValidationError } {
+    if s.is_empty() || base <= 0 || base > 10000000000000000 { fail .InvalidFormat }
+    let r: i64 = 0
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        if b < 48 || b > 57 { fail .InvalidFormat }
+        r = (r * 10 + b.to_i64() - 48) % base
+    }
+    r
+}
+
+pub fn pad(s: str, width: i64, fill: str) -> str {
+    let extra = width - size(s)
+    if extra <= 0 || extra > 1048576 { return s.clone() }
+    let out = std.text.repeat(fill, extra.to_u64())
+    out.push(s)
+    out
+}
+
+pub fn strip(s: str, chars: str, left: bool, right: bool) -> str {
+    let a: i64 = 0
+    let b = size(s)
+    while left && a < b && chars.contains(part(s, a, a + 1)) { a += 1 }
+    while right && b > a && chars.contains(part(s, b - 1, b)) { b -= 1 }
+    part(s, a, b)
+}
+
+pub fn captures(pattern: str, s: str) -> Vec<str> {
+    let matcher = regex.Matcher.compile(pattern, .{}) ?? { return [] }
+    let .Some(caps) = matcher.captures(s) else { return [] }
+    let result: Vec<str> = []
+    for i in 0..caps.len() { result.push(caps.text(s, i) ?? "") }
+    result
+}
+
+pub fn calendar(year: i64, month: i64, day: i64) -> str fails { ValidationError } {
+    if year < 1 || year > 9999 || month < 1 || month > 12 || day < 1 || day > 31 { fail .InvalidComponent }
+    let y = pad("$year", 4, "0")
+    let m = pad("$month", 2, "0")
+    let d = pad("$day", 2, "0")
+    let date = "$y-$m-$d"
+    if (try std.time.parse_date(date)).is_err() { fail .InvalidComponent }
+    date
+}
+
+
+pub fn unique(s: str) -> Vec<str> {
+    let result: Vec<str> = []
+    for ch in s.chars() {
+        let part = ""
+        std.text.push_char(mut part, ch)
+        if !result.contains(part) { result.push(part) }
+    }
+    result
+}
+
+pub fn total(values: Vec<i64>) -> i64 {
+    let result: i64 = 0
+    for v in values { result += v }
+    result
+}
+
+pub fn power(base: i64, exp: i64) -> i64 fails { ValidationError } {
+    if exp < 0 || exp > 32 || base < 0 || base > 100 { fail .InvalidLength }
+    let result: i64 = 1
+    for i in 0..exp.to_u64() {
+        if result > 10000000000000000 { fail .InvalidLength }
+        result *= base
+    }
+    result
+}
+
+pub fn fold(x: i64) -> i64 { if x > 9 { x - 9 } else { x } }
+
+pub fn count(s: str, needle: str) -> i64 {
+    (s.split(needle)).len().to_i64() - 1
+}
+
+pub fn concat(a: str, b: str) -> str { "$a$b" }
+pub fn words(move xs: Vec<str>) -> Vec<str> { xs }
+pub fn numbers(move xs: Vec<i64>) -> Vec<i64> { xs }
+pub fn table(move xs: Vec<Vec<i64>>) -> Vec<Vec<i64>> { xs }
+
+
+pub fn today() -> str needs { std.sys.Clock } {
+    {
+        let ts = std.time.Timestamp { ns: std.time.wall_ns() }
+        let dt = std.time.local(ts) ?? std.time.utc(ts)
+        std.time.format_date(dt.date)
+    }
+}
+
+pub fn year() -> i64 needs { std.sys.Clock } fails { ValidationError } { decimal(part(today(), 0, 4))? }
+
+
+
+pub fn parse_hex(s: str) -> i64 fails { ValidationError } {
+    if s.len() > 15 { fail .InvalidLength }
+    let n: i64 = 0
+    for i in 0..s.len() {
+        n = n * 16 + index("0123456789ABCDEF", std.text.upper(at(s, i.to_i64())?))?
+    }
+    n
+}
+
+pub fn isalpha(s: str) -> bool {
+    for c in s.chars() { if !std.text.is_alphabetic(c) { return false } }
+    !s.is_empty()
+}

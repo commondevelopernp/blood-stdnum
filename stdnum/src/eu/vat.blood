@@ -1,0 +1,132 @@
+// Adapted from python-stdnum 2.2, eu/vat.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2012-2026 Arthur de Jong
+// Copyright (C) 2015 Lionel Elie Mamane
+
+namespace stdnum.eu.vat
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    let n = stdnum.clean(input, "", 1024)?
+    let cc = std.text.upper(stdnum.part(n, 0, 2))
+    let value = std.text.upper(n)
+    let result = match cc {
+        "AT" => stdnum.at.uid.compact(value)?,
+        "BE" => stdnum.be.vat.compact(value)?,
+        "BG" => stdnum.bg.vat.compact(value)?,
+        "CY" => stdnum.cy.vat.compact(value)?,
+        "CZ" => stdnum.cz.dic.compact(value)?,
+        "DE" => stdnum.de.vat.compact(value)?,
+        "DK" => stdnum.dk.cvr.compact(value)?,
+        "EE" => stdnum.ee.kmkr.compact(value)?,
+        "EL" => stdnum.gr.vat.compact(value)?,
+        "ES" => stdnum.es.nif.compact(value)?,
+        "EU" => stdnum.eu.oss.compact(value)?,
+        "FI" => stdnum.fi.alv.compact(value)?,
+        "FR" => stdnum.fr.tva.compact(value)?,
+        "GR" => stdnum.gr.vat.compact(value)?,
+        "HR" => stdnum.hr.oib.compact(value)?,
+        "HU" => stdnum.hu.anum.compact(value)?,
+        "IE" => stdnum.ie.vat.compact(value)?,
+        "IM" => stdnum.eu.oss.compact(value)?,
+        "IT" => stdnum.it.iva.compact(value)?,
+        "LT" => stdnum.lt.pvm.compact(value)?,
+        "LU" => stdnum.lu.tva.compact(value)?,
+        "LV" => stdnum.lv.pvn.compact(value)?,
+        "MT" => stdnum.mt.vat.compact(value)?,
+        "NL" => stdnum.nl.btw.compact(value)?,
+        "PL" => stdnum.pl.nip.compact(value)?,
+        "PT" => stdnum.pt.nif.compact(value)?,
+        "RO" => stdnum.ro.cf.compact(value)?,
+        "SE" => stdnum.se.vat.compact(value)?,
+        "SI" => stdnum.si.ddv.compact(value)?,
+        "SK" => stdnum.sk.dph.compact(value)?,
+        "XI" => stdnum.gb.vat.compact(value)?,
+        _ => { fail .InvalidComponent }
+    }
+    if result.starts_with(cc) { return result }
+    return stdnum.concat(cc, result)
+}
+
+/// Check if the number is a valid VAT number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let n = stdnum.clean(input, "", 1024)?
+    let cc = std.text.upper(stdnum.part(n, 0, 2))
+    let value = std.text.upper(n)
+    let result = match cc {
+        "AT" => stdnum.at.uid.validate(value)?,
+        "BE" => stdnum.be.vat.validate(value)?,
+        "BG" => stdnum.bg.vat.validate(value)?,
+        "CY" => stdnum.cy.vat.validate(value)?,
+        "CZ" => stdnum.cz.dic.validate(value)?,
+        "DE" => stdnum.de.vat.validate(value)?,
+        "DK" => stdnum.dk.cvr.validate(value)?,
+        "EE" => stdnum.ee.kmkr.validate(value)?,
+        "EL" => stdnum.gr.vat.validate(value)?,
+        "ES" => stdnum.es.nif.validate(value)?,
+        "EU" => stdnum.eu.oss.validate(value)?,
+        "FI" => stdnum.fi.alv.validate(value)?,
+        "FR" => stdnum.fr.tva.validate(value)?,
+        "GR" => stdnum.gr.vat.validate(value)?,
+        "HR" => stdnum.hr.oib.validate(value)?,
+        "HU" => stdnum.hu.anum.validate(value)?,
+        "IE" => stdnum.ie.vat.validate(value)?,
+        "IM" => stdnum.eu.oss.validate(value)?,
+        "IT" => stdnum.it.iva.validate(value)?,
+        "LT" => stdnum.lt.pvm.validate(value)?,
+        "LU" => stdnum.lu.tva.validate(value)?,
+        "LV" => stdnum.lv.pvn.validate(value)?,
+        "MT" => stdnum.mt.vat.validate(value)?,
+        "NL" => stdnum.nl.btw.validate(value)?,
+        "PL" => stdnum.pl.nip.validate(value)?,
+        "PT" => stdnum.pt.nif.validate(value)?,
+        "RO" => stdnum.ro.cf.validate(value)?,
+        "SE" => stdnum.se.vat.validate(value)?,
+        "SI" => stdnum.si.ddv.validate(value)?,
+        "SK" => stdnum.sk.dph.validate(value)?,
+        "XI" => stdnum.gb.vat.validate(value)?,
+        _ => { fail .InvalidComponent }
+    }
+    if result.starts_with(cc) { return result }
+    return stdnum.concat(cc, result)
+}
+
+/// Guess the country code based on the number.
+pub fn guess_country(input: str) -> Vec<str> fails { stdnum.ValidationError } {
+    let result: Vec<str> = []
+    let n = input.clone()
+    if stdnum.at.uid.is_valid(n) { result.push("at") }
+    if stdnum.be.vat.is_valid(n) { result.push("be") }
+    if stdnum.bg.vat.is_valid(n) { result.push("bg") }
+    if stdnum.cy.vat.is_valid(n) { result.push("cy") }
+    if stdnum.cz.dic.is_valid(n) { result.push("cz") }
+    if stdnum.de.vat.is_valid(n) { result.push("de") }
+    if stdnum.dk.cvr.is_valid(n) { result.push("dk") }
+    if stdnum.ee.kmkr.is_valid(n) { result.push("ee") }
+    if stdnum.es.nif.is_valid(n) { result.push("es") }
+    if stdnum.fi.alv.is_valid(n) { result.push("fi") }
+    if stdnum.fr.tva.is_valid(n) { result.push("fr") }
+    if stdnum.gr.vat.is_valid(n) { result.push("gr") }
+    if stdnum.hr.oib.is_valid(n) { result.push("hr") }
+    if stdnum.hu.anum.is_valid(n) { result.push("hu") }
+    if stdnum.ie.vat.is_valid(n) { result.push("ie") }
+    if stdnum.it.iva.is_valid(n) { result.push("it") }
+    if stdnum.lt.pvm.is_valid(n) { result.push("lt") }
+    if stdnum.lu.tva.is_valid(n) { result.push("lu") }
+    if stdnum.lv.pvn.is_valid(n) { result.push("lv") }
+    if stdnum.mt.vat.is_valid(n) { result.push("mt") }
+    if stdnum.nl.btw.is_valid(n) { result.push("nl") }
+    if stdnum.pl.nip.is_valid(n) { result.push("pl") }
+    if stdnum.pt.nif.is_valid(n) { result.push("pt") }
+    if stdnum.ro.cf.is_valid(n) { result.push("ro") }
+    if stdnum.se.vat.is_valid(n) { result.push("se") }
+    if stdnum.si.ddv.is_valid(n) { result.push("si") }
+    if stdnum.sk.dph.is_valid(n) { result.push("sk") }
+    if stdnum.gb.vat.is_valid(n) { result.push("xi") }
+    return result
+}
+
+/// Check if the number is a valid VAT number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

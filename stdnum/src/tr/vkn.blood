@@ -1,0 +1,46 @@
+// Adapted from python-stdnum 2.2, tr/vkn.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2019 Arthur de Jong
+
+namespace stdnum.tr.vkn
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.clean(input, "", 1024)?
+}
+
+/// Calculate the check digit for the specified number.
+pub fn calc_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    let v_c1: i64 = 0
+    let v_c2: i64 = 0
+    let v_s: i64 = 0i64
+    let seq2: str = stdnum.stride(stdnum.part(input, 0, 9i64), -1)
+    for idx1 in 0..stdnum.size(seq2).to_u64() {
+        v_c1 = stdnum.modulo((stdnum.decimal(stdnum.at(seq2, idx1.to_i64())?)? + (idx1.to_i64() + 1i64)), 10i64)
+        if (v_c1 != 0) {
+            v_c2 = (if (stdnum.modulo((v_c1 * stdnum.power(2i64, (idx1.to_i64() + 1i64))?), 9i64) != 0) { stdnum.modulo((v_c1 * stdnum.power(2i64, (idx1.to_i64() + 1i64))?), 9i64) } else { 9i64 })
+            v_s = (v_s + v_c2)
+        }
+    }
+    return std.text.show(stdnum.modulo((10i64 - v_s), 10i64))
+}
+
+/// Check if the number is a valid Vergi Kimlik Numarası.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.tr.vkn.compact(input)?
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if stdnum.size(number) != 10i64 {
+        fail .InvalidLength
+    }
+    if stdnum.tr.vkn.calc_check_digit(number)? != stdnum.at(number, -1i64)? {
+        fail .InvalidChecksum
+    }
+    return number
+}
+
+/// Check if the number is a valid Vergi Kimlik Numarası.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

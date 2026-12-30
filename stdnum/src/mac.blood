@@ -1,0 +1,97 @@
+// Adapted from python-stdnum 2.2, mac.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2018-2025 Arthur de Jong
+
+namespace stdnum.mac
+
+/// Convert the MAC address to the minimal, consistent representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    let n = std.text.lower(stdnum.clean(input, " ", 1024)?).replace("-", ":")
+    let parts: Vec<str> = []
+    for token in n.split(":") {
+        if token.len() == 1 { parts.push("0$token") } else { parts.push(token.clone()) }
+    }
+    return std.text.join(parts, ":")
+}
+
+/// Look up the manufacturer in the IEEE OUI registry.
+pub fn get_manufacturer(input: str) -> str fails { stdnum.ValidationError } {
+    let raw = std.text.upper(compact(input)?.replace(":", ""))
+    let props = stdnum.numdb.lookup("oui", raw)
+    let org = props.lookup("o") ?? { fail .InvalidComponent }
+    return org.replace("%", "\"")
+}
+
+/// Return the OUI (organization unique ID) part of the address.
+pub fn get_oui(input: str) -> str fails { stdnum.ValidationError } {
+    let raw = std.text.upper(compact(input)?.replace(":", ""))
+    let rows = stdnum.numdb.info("oui", raw)
+    if rows.len() < 2 { fail .InvalidComponent }
+    return stdnum.part(raw, 0, stdnum.size(raw) - stdnum.size(rows[rows.len() - 1].text))
+}
+
+/// Return the IAB (individual address block) part of the address.
+pub fn get_iab(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = std.text.upper((stdnum.mac.compact(input)?).replace(":", ""))
+    return stdnum.part(number, stdnum.size(stdnum.mac.get_oui(number)?), std.i64.MAX)
+}
+
+/// Check whether the number is a unicast address.
+pub fn is_unicast(input: str) -> bool fails { stdnum.ValidationError } {
+    let n = compact(input)?
+    let b = stdnum.index("0123456789abcdef", stdnum.at(n, 1)?)?
+    return (b & 1) == 0
+}
+
+/// Check whether the number is a multicast address.
+pub fn is_multicast(input: str) -> bool fails { stdnum.ValidationError } {
+    return !(stdnum.mac.is_unicast(input)?)
+}
+
+/// Check whether the number is the broadcast address.
+pub fn is_broadcast(input: str) -> bool fails { stdnum.ValidationError } {
+    let number: str = stdnum.mac.compact(input)?
+    return ((number == "ff:ff:ff:ff:ff:ff"))
+}
+
+/// Check if the address is supposed to be assigned by the manufacturer.
+pub fn is_universally_administered(input: str) -> bool fails { stdnum.ValidationError } {
+    let n = compact(input)?
+    let b = stdnum.index("0123456789abcdef", stdnum.at(n, 1)?)?
+    return (b & 2) == 0
+}
+
+/// Check if the address is meant to be configured by an administrator.
+pub fn is_locally_administered(input: str) -> bool fails { stdnum.ValidationError } {
+    return !(stdnum.mac.is_universally_administered(input)?)
+}
+
+/// Check if the number provided is a valid MAC address.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let n = compact(input)?
+    if stdnum.size(n) != 17 { fail .InvalidLength }
+    validate_with(n, is_universally_administered(n)?)?
+}
+
+pub fn validate_with(input: str, arg_validate_manufacturer: bool) -> str fails { stdnum.ValidationError } {
+    let n = compact(input)?
+    if stdnum.size(n) != 17 { fail .InvalidLength }
+    if stdnum.captures(r"^([0-9a-f]{2}:){5}[0-9a-f]{2}$", n).is_empty() { fail .InvalidFormat }
+    if arg_validate_manufacturer { let _ = get_manufacturer(n)? }
+    return n
+}
+
+/// Convert the MAC address to EUI-48 format.
+pub fn to_eui48(input: str) -> str fails { stdnum.ValidationError } {
+    return (std.text.upper(stdnum.mac.compact(input)?)).replace(":", "-")
+}
+
+/// Check if the number provided is a valid IBAN.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}
+
+pub fn is_valid_with(input: str, arg_validate_manufacturer: bool) -> bool {
+    let n = validate_with(input, arg_validate_manufacturer) ?? { return false }
+    !n.is_empty()
+}

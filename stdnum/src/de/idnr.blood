@@ -1,0 +1,47 @@
+// Adapted from python-stdnum 2.2, de/idnr.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2017 Holvi Payment Services Oy
+// Copyright (C) 2017 Arthur de Jong
+
+namespace stdnum.de.idnr
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.clean(input, " -./,", 1024)?
+}
+
+/// Check if the number provided is a valid tax identification number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.de.idnr.compact(input)?
+    if stdnum.size(number) != 11i64 {
+        fail .InvalidLength
+    }
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if (number.starts_with("0")) {
+        fail .InvalidFormat
+    }
+    let acc1: Vec<i64> = []
+    let seq3: Vec<str> = stdnum.unique(stdnum.part(number, 0, 10i64))
+    for idx2 in 0..seq3.len() {
+        if !(((stdnum.count(stdnum.part(number, 0, 10i64), seq3[idx2]) > 1i64))) { continue }
+        acc1.push(stdnum.count(stdnum.part(number, 0, 10i64), seq3[idx2]))
+    }
+    let v_counts: Vec<i64> = acc1
+    if (((v_counts.len().to_i64() != 1i64)) || ((!(stdnum.numbers([2i64, 3i64])).contains((v_counts.get_cloned(0i64.to_u64()) ?? { fail .InvalidLength }))))) {
+        fail .InvalidFormat
+    }
+    return stdnum.iso7064.mod_11_10.validate(number)?
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.de.idnr.compact(input)?
+    return std.text.join(stdnum.words([stdnum.part(number, 0, 2i64), stdnum.part(number, 2i64, 5i64), stdnum.part(number, 5i64, 8i64), stdnum.part(number, 8i64, std.i64.MAX)]), " ")
+}
+
+/// Check if the number provided is a valid tax identification number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

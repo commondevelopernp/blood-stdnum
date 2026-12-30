@@ -1,0 +1,49 @@
+// Adapted from python-stdnum 2.2, do/ncf.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2017-2025 Arthur de Jong
+
+namespace stdnum.r#do.ncf
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return std.text.upper(stdnum.clean(input, " ", 1024)?)
+}
+
+/// Check if the number provided is a valid NCF.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.r#do.ncf.compact(input)?
+    if stdnum.size(number) == 13i64 {
+        if (((stdnum.at(number, 0i64)? != "E")) || !(stdnum.isdigits(stdnum.part(number, 1i64, std.i64.MAX)))) {
+            fail .InvalidFormat
+        }
+        if ((!(stdnum.words(["31", "32", "33", "34", "41", "43", "44", "45", "46", "47"])).contains(stdnum.part(number, 1i64, 3i64)))) {
+            fail .InvalidComponent
+        }
+    } else {
+        if stdnum.size(number) == 11i64 {
+            if (((stdnum.at(number, 0i64)? != "B")) || !(stdnum.isdigits(stdnum.part(number, 1i64, std.i64.MAX)))) {
+                fail .InvalidFormat
+            }
+            if ((!(stdnum.words(["01", "02", "03", "04", "11", "12", "13", "14", "15", "16", "17"])).contains(stdnum.part(number, 1i64, 3i64)))) {
+                fail .InvalidComponent
+            }
+        } else {
+            if stdnum.size(number) == 19i64 {
+                if (((!("AP").contains(stdnum.at(number, 0i64)?))) || !(stdnum.isdigits(stdnum.part(number, 1i64, std.i64.MAX)))) {
+                    fail .InvalidFormat
+                }
+                if ((!(stdnum.words(["01", "02", "03", "04", "11", "12", "13", "14", "15", "16", "17"])).contains(stdnum.part(number, 9i64, 11i64)))) {
+                    fail .InvalidComponent
+                }
+            } else {
+                fail .InvalidLength
+            }
+        }
+    }
+    return number
+}
+
+/// Check if the number provided is a valid NCF.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

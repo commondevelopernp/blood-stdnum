@@ -1,0 +1,72 @@
+// Adapted from python-stdnum 2.2, bg/vat.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2012-2015 Arthur de Jong
+
+namespace stdnum.bg.vat
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = std.text.upper(stdnum.clean(input, " -.", 1024)?)
+    if (number.starts_with("BG")) {
+        number = stdnum.part(number, 2i64, std.i64.MAX)
+    }
+    return number
+}
+
+/// Calculate the check digit for legal entities.
+pub fn calc_check_digit_legal(input: str) -> str fails { stdnum.ValidationError } {
+    let acc1: i64 = 0
+    let seq3: str = input.clone()
+    for idx2 in 0..stdnum.size(seq3).to_u64() {
+        acc1 += (((idx2.to_i64() + 0i64) + 1i64) * stdnum.decimal(stdnum.at(seq3, idx2.to_i64())?)?)
+    }
+    let check: i64 = stdnum.modulo(acc1, 11i64)
+    if check == 10i64 {
+        let acc4: i64 = 0
+        let seq6: str = input.clone()
+        for idx5 in 0..stdnum.size(seq6).to_u64() {
+            acc4 += (((idx5.to_i64() + 0i64) + 3i64) * stdnum.decimal(stdnum.at(seq6, idx5.to_i64())?)?)
+        }
+        check = stdnum.modulo(acc4, 11i64)
+    }
+    return std.text.show(stdnum.modulo(check, 10i64))
+}
+
+/// Calculate the check digit for others.
+pub fn calc_check_digit_other(input: str) -> str fails { stdnum.ValidationError } {
+    let weights: Vec<i64> = stdnum.numbers([4i64, 3i64, 2i64, 7i64, 6i64, 5i64, 4i64, 3i64, 2i64])
+    let acc1: i64 = 0
+    let seq3: Vec<i64> = weights
+    let seq4: str = input.clone()
+    for idx2 in 0..std.num.min(seq3.len(), stdnum.size(seq4).to_u64()) {
+        acc1 += (seq3[idx2] * stdnum.decimal(stdnum.at(seq4, idx2.to_i64())?)?)
+    }
+    return std.text.show(stdnum.modulo((11i64 - acc1), 11i64))
+}
+
+/// Check if the number is a valid VAT number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.bg.vat.compact(input)?
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if stdnum.size(number) == 9i64 {
+        if stdnum.at(number, -1i64)? != stdnum.bg.vat.calc_check_digit_legal(stdnum.part(number, 0, -1i64))? {
+            fail .InvalidChecksum
+        }
+    } else {
+        if stdnum.size(number) == 10i64 {
+            if (!(stdnum.bg.egn.is_valid(number)) && !(stdnum.bg.pnf.is_valid(number)) && ((stdnum.at(number, -1i64)? != stdnum.bg.vat.calc_check_digit_other(stdnum.part(number, 0, -1i64))?))) {
+                fail .InvalidChecksum
+            }
+        } else {
+            fail .InvalidLength
+        }
+    }
+    return number
+}
+
+/// Check if the number is a valid VAT number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

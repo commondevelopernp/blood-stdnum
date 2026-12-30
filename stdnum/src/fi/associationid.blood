@@ -1,0 +1,45 @@
+// Adapted from python-stdnum 2.2, fi/associationid.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2015 Holvi Payment Services Oy
+// Copyright (C) 2015 Arthur de Jong
+
+namespace stdnum.fi.associationid
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.clean(input, " -._+", 1024)?
+}
+
+/// Check if the number is a valid Finnish association register number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.fi.associationid.compact(input)?
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if (((stdnum.size(number) < 1i64)) || ((stdnum.size(number) > 6i64))) {
+        fail .InvalidLength
+    }
+    if (((stdnum.size(number) < 3i64)) && ((!(stdnum.numbers([1i64, 6i64, 7i64, 9i64, 12i64, 14i64, 15i64, 16i64, 18i64, 22i64, 23i64, 24i64, 27i64, 28i64, 29i64, 35i64, 36i64, 38i64, 40i64, 41i64, 42i64, 43i64, 45i64, 46i64, 50i64, 52i64, 55i64, 58i64, 60i64, 64i64, 65i64, 68i64, 72i64, 75i64, 76i64, 77i64, 78i64, 83i64, 84i64, 85i64, 89i64, 92i64])).contains(stdnum.decimal(number)?)))) {
+        fail .InvalidComponent
+    }
+    return number
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.fi.associationid.compact(input)?
+    if stdnum.size(number) <= 3i64 {
+        return number.clone()
+    } else {
+        return std.text.join([
+            stdnum.part(number, 0, -3i64),
+            ".",
+            stdnum.part(number, -3i64, std.i64.MAX),
+        ], "")
+    }
+}
+
+/// Check if the number is a valid association register number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

@@ -1,0 +1,47 @@
+// Adapted from python-stdnum 2.2, gr/amka.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2019 Arthur de Jong
+
+namespace stdnum.gr.amka
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.clean(input, " -", 1024)?
+}
+
+pub fn get_birth_date(input: str) -> str fails { stdnum.ValidationError } {
+    let n = compact(input)?
+    let y = stdnum.decimal(stdnum.part(n, 4, 4 + 2))?
+    let m = stdnum.decimal(stdnum.part(n, 2, 4))?
+    let d = stdnum.decimal(stdnum.part(n, 0, 0 + 2))?
+    return stdnum.calendar(1900 + y, m, d) ?? stdnum.calendar(2000 + y, m, d)?
+}
+
+/// Get the gender (M/F) from the person's AMKA.
+pub fn get_gender(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.gr.amka.compact(input)?
+    if (stdnum.remainder(stdnum.at(number, 9i64)?, 2i64)? != 0) {
+        return "M"
+    } else {
+        return "F"
+    }
+}
+
+/// Check if the number is a valid AMKA.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.gr.amka.compact(input)?
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if stdnum.size(number) != 11i64 {
+        fail .InvalidLength
+    }
+    let _ = stdnum.luhn.validate(number)?
+    let _ = stdnum.gr.amka.get_birth_date(number)?
+    return number
+}
+
+/// Check if the number is a valid AMKA.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

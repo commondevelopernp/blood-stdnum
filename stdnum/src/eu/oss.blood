@@ -1,0 +1,43 @@
+// Adapted from python-stdnum 2.2, eu/oss.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2023 Arthur de Jong
+// Copyright (C) 2023 Sergi Almacellas Abellana
+
+namespace stdnum.eu.oss
+
+/// Compact European VAT Number.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return std.text.upper(stdnum.clean(input, " -", 1024)?)
+}
+
+/// Validate European VAT Number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.eu.oss.compact(input)?
+    if (number.starts_with("EU")) {
+        if stdnum.size(number) != 11i64 {
+            fail .InvalidLength
+        }
+    } else {
+        if (number.starts_with("IM")) {
+            if stdnum.size(number) != 12i64 {
+                fail .InvalidLength
+            }
+        } else {
+            fail .InvalidComponent
+        }
+    }
+    if !(stdnum.isdigits(stdnum.part(number, 2i64, std.i64.MAX))) {
+        fail .InvalidFormat
+    }
+    if ((!(stdnum.words(["040", "056", "100", "191", "196", "203", "208", "233", "246", "250",
+        "276", "300", "348", "372", "380", "428", "440", "442", "470", "528",
+        "616", "620", "642", "703", "705", "724", "752", "900"])).contains(stdnum.part(number, 2i64, 5i64)))) {
+        fail .InvalidComponent
+    }
+    return number
+}
+
+/// Check if the number is a valid VAT number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

@@ -1,0 +1,61 @@
+// Adapted from python-stdnum 2.2, bic.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2015 Lifealike Ltd
+// Copyright (C) 2017-2025 Arthur de Jong
+
+namespace stdnum.bic
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return std.text.upper(stdnum.clean(input, " -", 1024)?)
+}
+
+/// Check if the number is a valid routing number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.bic.compact(input)?
+    if ((!(stdnum.numbers([8i64, 11i64])).contains(stdnum.size(number)))) {
+        fail .InvalidLength
+    }
+    let v_match: Vec<str> = stdnum.captures(r"^[A-Z]{4}([A-Z]{2})[0-9A-Z]{2}([0-9A-Z]{3})?$", number)
+    if !(!v_match.is_empty()) {
+        fail .InvalidFormat
+    }
+    if ((!(stdnum.words(["FR", "SD", "TT", "GN", "LB", "CO", "CK", "HN", "GP", "GI",
+        "LR", "LY", "GL", "KY", "EE", "SV", "TF", "TR", "TW", "AS",
+        "GS", "LU", "MQ", "SC", "YE", "PM", "NI", "SZ", "GF", "SA",
+        "CY", "VN", "HR", "NP", "ML", "IM", "AQ", "SS", "AX", "BA",
+        "BV", "AI", "CL", "XK", "KE", "BE", "TN", "CM", "FO", "MH",
+        "US", "ZA", "JM", "ER", "NG", "TZ", "TC", "ME", "MO", "DO",
+        "GE", "IT", "GQ", "SJ", "IE", "AF", "RS", "SY", "AL", "BD",
+        "DJ", "EC", "MM", "TK", "MK", "CW", "MV", "CV", "TD", "NF",
+        "UZ", "SB", "MF", "KP", "KN", "MP", "GD", "LI", "FI", "AU",
+        "BL", "IQ", "UM", "LV", "PL", "TH", "PY", "UA", "JP", "PT",
+        "ST", "WF", "SX", "CA", "WS", "CC", "GM", "MC", "GH", "PK",
+        "BH", "LT", "SK", "QA", "AW", "CF", "SO", "KM", "CI", "AE",
+        "PA", "KG", "GY", "ES", "TM", "SI", "DK", "DM", "FK", "FJ",
+        "LC", "VA", "GG", "GR", "IR", "BI", "NA", "KW", "RW", "SG",
+        "TL", "TO", "AT", "SR", "AO", "BW", "EG", "BR", "BN", "PF",
+        "BG", "MX", "PG", "BF", "RU", "HU", "IN", "MT", "NC", "NL",
+        "VU", "MW", "GB", "MA", "PW", "IS", "FM", "VC", "VE", "VG",
+        "CH", "RO", "AG", "MY", "KH", "SL", "TV", "LS", "BS", "AZ",
+        "OM", "YT", "DZ", "NE", "TJ", "AR", "BJ", "HT", "BB", "LA",
+        "BO", "NR", "AD", "IO", "CX", "JO", "MS", "MG", "TG", "BZ",
+        "IL", "MN", "MZ", "BQ", "SE", "ID", "SM", "AM", "UG", "BM",
+        "KZ", "SN", "UY", "KR", "CG", "PS", "BY", "LK", "HK", "GU",
+        "MD", "CN", "ET", "ZW", "RE", "GA", "KI", "EH", "CR", "MU",
+        "PH", "PN", "PR", "SH", "ZM", "GT", "CZ", "JE", "VI", "DE",
+        "MR", "CD", "NZ", "GW", "NU", "HM", "BT", "CU", "NO", "PE"])).contains((v_match.get_cloned(1) ?? "")))) {
+        fail .InvalidComponent
+    }
+    return number
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.bic.compact(input)?
+}
+
+/// Check if the number provided is a valid BIC.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

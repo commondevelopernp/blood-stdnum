@@ -1,0 +1,56 @@
+// Adapted from python-stdnum 2.2, ch/esr.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2019 Kurt Keller
+// Copyright (C) 2019 Arthur de Jong
+
+namespace stdnum.ch.esr
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.strip(stdnum.clean(input, " ", 1024)?, "0", true, false)
+}
+
+/// Calculate the check digit for number.
+pub fn calc_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    let digits: Vec<i64> = stdnum.numbers([0i64, 9i64, 4i64, 6i64, 8i64, 2i64, 7i64, 1i64, 3i64, 5i64])
+    let v_c: i64 = 0i64
+    let seq2: str = stdnum.ch.esr.compact(input)?
+    for idx1 in 0..stdnum.size(seq2).to_u64() {
+        v_c = (digits.get_cloned((stdnum.modulo((stdnum.decimal(stdnum.at(seq2, idx1.to_i64())?)? + v_c), 10i64)).to_u64()) ?? { fail .InvalidLength })
+    }
+    return std.text.show(stdnum.modulo((10i64 - v_c), 10i64))
+}
+
+/// Check if the number is a valid ESR.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.ch.esr.compact(input)?
+    if stdnum.size(number) > 27i64 {
+        fail .InvalidLength
+    }
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if stdnum.at(number, -1i64)? != stdnum.ch.esr.calc_check_digit(stdnum.part(number, 0, -1i64))? {
+        fail .InvalidChecksum
+    }
+    return number
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.pad(stdnum.ch.esr.compact(input)?, 27i64, "0")
+    let acc1: Vec<str> = []
+    for idx2 in 0..std.num.max(0i64, (stdnum.size(number) - 2i64 + 5i64 - 1) / 5i64).to_u64() {
+        acc1.push(stdnum.part(number, (2i64 + idx2.to_i64() * 5i64), ((2i64 + idx2.to_i64() * 5i64) + 5i64)))
+    }
+    return std.text.join([
+        stdnum.part(number, 0, 2i64),
+        " ",
+        std.text.join(acc1, " "),
+    ], "")
+}
+
+/// Check if the number is a valid ESR.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

@@ -1,0 +1,56 @@
+// Adapted from python-stdnum 2.2, mk/edb.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2022 Leandro Regueiro
+// Copyright (C) 2025 Arthur de Jong
+
+namespace stdnum.mk.edb
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = std.text.upper(stdnum.clean(input, " -", 1024)?)
+    let seq2: Vec<str> = stdnum.words(["MK", "МК"])
+    for idx1 in 0..seq2.len() {
+        if (number.starts_with(seq2[idx1])) {
+            number = stdnum.part(number, stdnum.size(seq2[idx1]), std.i64.MAX)
+        }
+    }
+    return number
+}
+
+/// Calculate the check digit.
+pub fn calc_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    let weights: Vec<i64> = stdnum.numbers([7i64, 6i64, 5i64, 4i64, 3i64, 2i64, 7i64, 6i64, 5i64, 4i64, 3i64, 2i64])
+    let acc1: i64 = 0
+    let seq3: str = input.clone()
+    let seq4: Vec<i64> = weights
+    for idx2 in 0..std.num.min(stdnum.size(seq3).to_u64(), seq4.len()) {
+        acc1 += (stdnum.decimal(stdnum.at(seq3, idx2.to_i64())?)? * seq4[idx2])
+    }
+    let total: i64 = acc1
+    return std.text.show(stdnum.modulo(stdnum.modulo((-total), 11i64), 10i64))
+}
+
+/// Check if the number is a valid North Macedonia ЕДБ number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.mk.edb.compact(input)?
+    if stdnum.size(number) != 13i64 {
+        fail .InvalidLength
+    }
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if stdnum.at(number, -1i64)? != stdnum.mk.edb.calc_check_digit(number)? {
+        fail .InvalidChecksum
+    }
+    return number
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.mk.edb.compact(input)?
+}
+
+/// Check if the number is a valid North Macedonia ЕДБ number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

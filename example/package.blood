@@ -1,0 +1,6 @@
+Package {
+    name: "consumer"
+    deps: [Dep { name: "stdnum", source: .Path { path: "../stdnum" } }]
+    version: "0.1.0"
+    entry: "consumer.main"
+}

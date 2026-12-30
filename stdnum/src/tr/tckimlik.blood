@@ -1,0 +1,47 @@
+// Adapted from python-stdnum 2.2, tr/tckimlik.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2016-2024 Arthur de Jong
+
+namespace stdnum.tr.tckimlik
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.clean(input, "", 1024)?
+}
+
+/// Calculate the check digits for the specified number.
+pub fn calc_check_digits(input: str) -> str fails { stdnum.ValidationError } {
+    let acc1: i64 = 0
+    let seq3: str = stdnum.part(input, 0, 9i64)
+    for idx2 in 0..stdnum.size(seq3).to_u64() {
+        acc1 += (((stdnum.numbers([3i64, 1i64])).get_cloned((stdnum.modulo((idx2.to_i64() + 0i64), 2i64)).to_u64()) ?? { fail .InvalidLength }) * stdnum.decimal(stdnum.at(seq3, idx2.to_i64())?)?)
+    }
+    let v_check1: i64 = stdnum.modulo((10i64 - acc1), 10i64)
+    let acc4: i64 = 0
+    let seq6: str = stdnum.part(input, 0, 9i64)
+    for idx5 in 0..stdnum.size(seq6).to_u64() {
+        acc4 += stdnum.decimal(stdnum.at(seq6, idx5.to_i64())?)?
+    }
+    let v_check2: i64 = stdnum.modulo((v_check1 + acc4), 10i64)
+    return stdnum.concat(std.text.show(v_check1), std.text.show(v_check2))
+}
+
+/// Check if the number is a valid T.C.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.tr.tckimlik.compact(input)?
+    if (!(stdnum.isdigits(number)) || ((stdnum.at(number, 0i64)? == "0"))) {
+        fail .InvalidFormat
+    }
+    if stdnum.size(number) != 11i64 {
+        fail .InvalidLength
+    }
+    if stdnum.tr.tckimlik.calc_check_digits(number)? != stdnum.part(number, -2i64, std.i64.MAX) {
+        fail .InvalidChecksum
+    }
+    return number
+}
+
+/// Check if the number is a valid T.C.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

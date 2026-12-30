@@ -1,0 +1,71 @@
+// Adapted from python-stdnum 2.2, za/idnr.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2020 Arthur de Jong
+
+namespace stdnum.za.idnr
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.clean(input, " ", 1024)?
+}
+
+pub fn get_birth_date(input: str) -> str needs { std.sys.Clock } fails { stdnum.ValidationError } {
+    let number: str = stdnum.za.idnr.compact(input)?
+    let current_year = stdnum.year()?
+    let year: i64 = (stdnum.decimal(stdnum.part(number, 0i64, 2i64))? + (100i64 * (current_year / 100i64)))
+    let month: i64 = stdnum.decimal(stdnum.part(number, 2i64, 4i64))?
+    let day: i64 = stdnum.decimal(stdnum.part(number, 4i64, 6i64))?
+    if year > current_year {
+        year = (year - 100i64)
+    }
+    return stdnum.calendar(year, month, day)?
+}
+
+/// Get the gender (M/F) from the person's ID number.
+pub fn get_gender(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.za.idnr.compact(input)?
+    if ("01234").contains(stdnum.at(number, 6i64)?) {
+        return "F"
+    } else {
+        return "M"
+    }
+}
+
+/// Get the citizenship status (citizen/resident) from the ID number.
+pub fn get_citizenship(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.za.idnr.compact(input)?
+    if stdnum.at(number, 10i64)? == "0" {
+        return "citizen"
+    } else {
+        if stdnum.at(number, 10i64)? == "1" {
+            return "resident"
+        } else {
+            fail .InvalidComponent
+        }
+    }
+}
+
+/// Check if the number is a valid South African ID number.
+pub fn validate(input: str) -> str needs { std.sys.Clock } fails { stdnum.ValidationError } {
+    let number: str = stdnum.za.idnr.compact(input)?
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if stdnum.size(number) != 13i64 {
+        fail .InvalidLength
+    }
+    let _ = stdnum.za.idnr.get_birth_date(number)?
+    let _ = stdnum.za.idnr.get_citizenship(number)?
+    return stdnum.luhn.validate(number)?
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.za.idnr.compact(input)?
+    return std.text.join(stdnum.words([stdnum.part(number, 0, 6i64), stdnum.part(number, 6i64, 10i64), stdnum.part(number, 10i64, 12i64), stdnum.part(number, 12i64, std.i64.MAX)]), " ")
+}
+
+/// Check if the number is a valid South African ID number.
+pub fn is_valid(number: str) -> bool needs { std.sys.Clock } {
+    (try validate(number)).is_ok()
+}

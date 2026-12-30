@@ -1,0 +1,28 @@
+// Adapted from python-stdnum 2.2, in_/epic.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2021 Gaurav Chauhan
+
+namespace stdnum.in_.epic
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return std.text.upper(stdnum.clean(input, " -", 1024)?)
+}
+
+/// Check if the number provided is a valid EPIC number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.in_.epic.compact(input)?
+    if stdnum.size(number) != 10i64 {
+        fail .InvalidLength
+    }
+    if stdnum.captures(r"^[A-Z]{3}[0-9]{7}$", number).is_empty() {
+        fail .InvalidFormat
+    }
+    let _ = stdnum.luhn.validate(stdnum.part(number, 3i64, std.i64.MAX))?
+    return number
+}
+
+/// Check if the number provided is a valid EPIC number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

@@ -1,0 +1,71 @@
+// Adapted from python-stdnum 2.2, fr/siret.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2016 Yoann Aubineau
+
+namespace stdnum.fr.siret
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.clean(input, " .", 1024)?
+}
+
+/// Check if the number is a valid SIRET.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.fr.siret.compact(input)?
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if stdnum.size(number) != 14i64 {
+        fail .InvalidLength
+    }
+    if ((number.starts_with("356000000")) && ((number != "35600000000048"))) {
+        let acc1: i64 = 0
+        let seq3: str = number
+        for idx2 in 0..stdnum.size(seq3).to_u64() {
+            acc1 += stdnum.decimal(stdnum.at(seq3, idx2.to_i64())?)?
+        }
+        if stdnum.modulo(acc1, 5i64) != 0i64 {
+            fail .InvalidChecksum
+        }
+    } else {
+        let _ = stdnum.luhn.validate(number)?
+    }
+    let _ = stdnum.fr.siren.validate(stdnum.part(number, 0, 9i64))?
+    return number
+}
+
+/// Convert the SIRET number to a SIREN number.
+pub fn to_siren(input: str) -> str fails { stdnum.ValidationError } {
+    let v_siren: Vec<str> = stdnum.words([])
+    let v_digit_count: i64 = 0i64
+    let seq2: str = input.clone()
+    for idx1 in 0..stdnum.size(seq2).to_u64() {
+        if v_digit_count < 9i64 {
+            v_siren.push(stdnum.at(seq2, idx1.to_i64())?)
+            if stdnum.isdigits(stdnum.at(seq2, idx1.to_i64())?) {
+                v_digit_count = (v_digit_count + 1i64)
+            }
+        }
+    }
+    return std.text.join(v_siren, "")
+}
+
+/// Convert the SIRET number to a TVA number.
+pub fn to_tva(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.fr.siren.to_tva(stdnum.fr.siret.to_siren(input)?)?
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    format_with(input, " ")?
+}
+
+pub fn format_with(input: str, arg_separator: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.fr.siret.compact(input)?
+    return std.text.join(stdnum.words([stdnum.part(number, 0i64, 3i64), stdnum.part(number, 3i64, 6i64), stdnum.part(number, 6i64, 9i64), stdnum.part(number, 9i64, std.i64.MAX)]), arg_separator)
+}
+
+/// Check if the number is a valid SIRET.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

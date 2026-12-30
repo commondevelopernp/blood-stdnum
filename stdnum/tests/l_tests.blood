@@ -1,0 +1,59 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Examples and reference outputs from python-stdnum 2.2. See NOTICE.md.
+namespace stdnum.tests
+
+test "reference lei" {
+    assert stdnum.lei.validate("213800KUD8LAJWSQ9D15")? == "213800KUD8LAJWSQ9D15"
+    assert stdnum.lei.is_valid("213800KUD8LAJWSQ9D15")
+    assert !stdnum.lei.is_valid("213800KUD8LXJWSQ9D15")
+    assert stdnum.lei.compact("213800KUD8LAJWSQ9D15")? == "213800KUD8LAJWSQ9D15"
+}
+
+test "reference li.peid" {
+    assert stdnum.li.peid.validate("00001234567")? == "1234567"
+    assert stdnum.li.peid.is_valid("00001234567")
+    assert !stdnum.li.peid.is_valid("00001234568913454545")
+    assert stdnum.li.peid.compact("00001234567")? == "1234567"
+}
+
+test "reference lt.asmens" {
+    assert stdnum.lt.asmens.validate("33309240064")? == "33309240064"
+    assert stdnum.lt.asmens.is_valid("33309240064")
+    assert !stdnum.lt.asmens.is_valid("33309240164")
+    assert stdnum.lt.asmens.compact("33309240064")? == "33309240064"
+    assert stdnum.lt.asmens.calc_check_digit("3330924006")? == "4"
+}
+
+test "reference lt.pvm" {
+    assert stdnum.lt.pvm.validate("119511515")? == "119511515"
+    assert stdnum.lt.pvm.is_valid("119511515")
+    assert !stdnum.lt.pvm.is_valid("100001919018")
+    assert stdnum.lt.pvm.compact("119511515")? == "119511515"
+    assert stdnum.lt.pvm.calc_check_digit("11951151")? == "5"
+}
+
+test "reference lu.tva" {
+    assert stdnum.lu.tva.validate("LU 150 274 42")? == "15027442"
+    assert stdnum.lu.tva.is_valid("LU 150 274 42")
+    assert !stdnum.lu.tva.is_valid("150 274 43")
+    assert stdnum.lu.tva.compact("LU 150 274 42")? == "15027442"
+    assert stdnum.lu.tva.calc_check_digits("150274")? == "42"
+}
+
+test "reference luhn" {
+    assert stdnum.luhn.validate("78949")? == "78949"
+    assert stdnum.luhn.is_valid("78949")
+    assert !stdnum.luhn.is_valid("7894")
+    assert stdnum.luhn.checksum("78949")? == 0
+    assert stdnum.luhn.calc_check_digit("7894")? == "9"
+}
+
+test "reference lv.pvn" {
+    assert stdnum.lv.pvn.validate("LV 4000 3521 600")? == "40003521600"
+    assert stdnum.lv.pvn.is_valid("LV 4000 3521 600")
+    assert !stdnum.lv.pvn.is_valid("40003521601")
+    assert stdnum.lv.pvn.compact("LV 4000 3521 600")? == "40003521600"
+    assert stdnum.lv.pvn.checksum("40003521600")? == 3
+    assert stdnum.lv.pvn.calc_check_digit_pers("40003521600")? == "0"
+    assert stdnum.lv.pvn.get_birth_date("161175-19997")? == "1975-11-16"
+}

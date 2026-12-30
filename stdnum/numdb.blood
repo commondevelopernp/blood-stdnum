@@ -1,0 +1,85 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Adapted from stdnum/numdb.py (Arthur de Jong), 2026-12-30.
+namespace stdnum.numdb
+
+pub struct Part {
+    text: str,
+    properties: Map<str, str>,
+}
+
+priv fn records(db: str, node: str, rest: str) -> str {
+    match db {
+        "at/fa" => db_at_fa(node, rest),
+        "at/postleitzahl" => db_at_postleitzahl(node, rest),
+        "be/banks" => db_be_banks(node, rest),
+        "cfi" => db_cfi(node, rest),
+        "cn/loc" => db_cn_loc(node, rest),
+        "cz/banks" => db_cz_banks(node, rest),
+        "eu/nace20" => db_eu_nace20(node, rest),
+        "eu/nace21" => db_eu_nace21(node, rest),
+        "gs1_ai" => db_gs1_ai(node, rest),
+        "iban" => db_iban(node, rest),
+        "id/loc" => db_id_loc(node, rest),
+        "imsi" => db_imsi(node, rest),
+        "isbn" => db_isbn(node, rest),
+        "isil" => db_isil(node, rest),
+        "my/bp" => db_my_bp(node, rest),
+        "nz/banks" => db_nz_banks(node, rest),
+        "oui" => db_oui(node, rest),
+        "us/ein" => db_us_ein(node, rest),
+        _ => ""
+    }
+}
+
+/// Choose the shortest prefix and merge properties and child lists of ties.
+pub fn info(db: str, number: str) -> Vec<Part> {
+    let result: Vec<Part> = []
+    let nodes: Vec<str> = ["0"]
+    let rest = number.clone()
+    while !rest.is_empty() {
+        let chosen = rest.clone()
+        let props: Map<str, str> = Map.new()
+        let children: Vec<str> = []
+        for node in nodes {
+            for row in records(db, node, rest).lines() {
+                let cells = row.split("\t")
+                if cells.len() < 3 { continue }
+                let width = stdnum.size(cells[0])
+                if width == 0 || width > stdnum.size(chosen) { continue }
+                let candidate = stdnum.part(rest, 0, width)
+                if candidate < cells[0] || candidate > cells[1] { continue }
+                if width < stdnum.size(chosen) {
+                    chosen = candidate.clone()
+                    props = Map.new()
+                    children.clear()
+                }
+                if cells[2] != "-" { children.push(cells[2].clone()) }
+                for i in 3..cells.len() {
+                    let field = cells[i].clone()
+                    let eq = field.find("=") ?? { continue }
+                    props.insert(field[0..eq].clone(), field[eq + 1..field.len()].clone())
+                }
+            }
+        }
+        rest = stdnum.part(rest, stdnum.size(chosen), std.i64.MAX)
+        result.push(Part { text: move chosen, properties: move props })
+        nodes = move children
+    }
+    result
+}
+
+pub fn split(db: str, number: str) -> Vec<str> {
+    let parts: Vec<str> = []
+    for row in info(db, number) { parts.push(row.text.clone()) }
+    parts
+}
+
+pub fn lookup(db: str, number: str) -> Map<str, str> {
+    let props: Map<str, str> = Map.new()
+    for row in info(db, number) {
+        for key in row.properties.keys_view() {
+            props.insert(key.clone(), row.properties.lookup(key) ?? "")
+        }
+    }
+    props
+}

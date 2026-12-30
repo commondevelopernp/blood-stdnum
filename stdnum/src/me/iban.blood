@@ -1,0 +1,38 @@
+// Adapted from python-stdnum 2.2, me/iban.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2018 Arthur de Jong
+
+namespace stdnum.me.iban
+
+pub fn _checksum(input: str) -> i64 fails { stdnum.ValidationError } {
+    return stdnum.remainder(input, 97i64)?
+}
+
+/// Check if the number provided is a valid Montenegro IBAN.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.iban.validate_with(input, false)?
+    if !((number.starts_with("ME"))) {
+        fail .InvalidComponent
+    }
+    if stdnum.me.iban._checksum(stdnum.part(number, 4i64, std.i64.MAX))? != 1i64 {
+        fail .InvalidChecksum
+    }
+    return number
+}
+
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.iban.compact(input)?
+}
+
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    format_with(input, " ")?
+}
+
+pub fn format_with(input: str, arg_separator: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.iban.format_with(input, arg_separator)?
+}
+
+/// Check if the number provided is a valid Montenegro IBAN.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

@@ -1,0 +1,11 @@
+// Adapted from python-stdnum 2.2, do/cedula.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2015-2019 Arthur de Jong
+
+namespace stdnum.r#do.cedula
+
+pub fn check_dgii(number: str) -> Map<str, str> needs { stdnum.online.Gateway } fails { stdnum.ValidationError, stdnum.online.NetworkError } {
+    let result = stdnum.r#do.rnc.check_dgii(number)?
+    if result.remove("rnc") is .Some(value) { result.insert("cedula", move value) }
+    return result
+}

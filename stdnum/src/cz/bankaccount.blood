@@ -1,0 +1,85 @@
+// Adapted from python-stdnum 2.2, cz/bankaccount.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2022 Petr Přikryl
+
+namespace stdnum.cz.bankaccount
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    let prefix: str = ""
+    let v_root: str = ""
+    let number: str = stdnum.clean(input, "", 1024)?
+    let v_match: Vec<str> = stdnum.captures(r"^(?:(([0-9]{0,6})-)?([0-9]{2,10})/([0-9]{4}))", number)
+    if !v_match.is_empty() {
+        prefix = stdnum.pad((if !((v_match.get_cloned(2) ?? "")).is_empty() { (v_match.get_cloned(2) ?? "") } else { "" }), 6i64, "0")
+        v_root = stdnum.pad((v_match.get_cloned(3) ?? ""), 10i64, "0")
+        number = std.text.join(stdnum.words([prefix, "-", v_root, "/", (v_match.get_cloned(4) ?? "")]), "")
+    }
+    return number
+}
+
+pub fn _split(input: str) -> Vec<str> fails { stdnum.ValidationError } {
+    let v_match: Vec<str> = stdnum.captures(r"^(?:(([0-9]{0,6})-)?([0-9]{2,10})/([0-9]{4}))", input)
+    if !(!v_match.is_empty()) {
+        fail .InvalidFormat
+    }
+    return stdnum.words([(v_match.get_cloned(2) ?? ""), (v_match.get_cloned(3) ?? ""), (v_match.get_cloned(4) ?? "")])
+}
+
+pub fn _info(arg_bank: str) -> Map<str, str> fails { stdnum.ValidationError } {
+    let props = stdnum.numdb.lookup("cz/banks", arg_bank)
+    return props
+}
+
+pub fn info(input: str) -> Map<str, str> fails { stdnum.ValidationError } {
+    let parts1 = stdnum.cz.bankaccount._split(stdnum.cz.bankaccount.compact(input)?)?
+
+    let v_bank: str = (parts1.get_cloned(2i64.to_u64()) ?? { fail .InvalidLength })
+    return stdnum.cz.bankaccount._info(v_bank)?
+}
+
+/// Return the BIC for the bank that this number refers to.
+pub fn to_bic(input: str) -> str fails { stdnum.ValidationError } {
+    return info(input)?.lookup("bic") ?? ""
+}
+
+pub fn _calc_checksum(input: str) -> i64 fails { stdnum.ValidationError } {
+    let weights: Vec<i64> = stdnum.numbers([6i64, 3i64, 7i64, 9i64, 10i64, 5i64, 8i64, 4i64, 2i64, 1i64])
+    let acc1: i64 = 0
+    let seq3: Vec<i64> = weights
+    let seq4: str = stdnum.pad(input, 10i64, "0")
+    for idx2 in 0..std.num.min(seq3.len(), stdnum.size(seq4).to_u64()) {
+        acc1 += (seq3[idx2] * stdnum.decimal(stdnum.at(seq4, idx2.to_i64())?)?)
+    }
+    return stdnum.modulo(acc1, 11i64)
+}
+
+/// Check if the number provided is a valid bank account number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.cz.bankaccount.compact(input)?
+    let parts1 = stdnum.cz.bankaccount._split(number)?
+    let prefix: str = (parts1.get_cloned(0i64.to_u64()) ?? { fail .InvalidLength })
+    let v_root: str = (parts1.get_cloned(1i64.to_u64()) ?? { fail .InvalidLength })
+    let v_bank: str = (parts1.get_cloned(2i64.to_u64()) ?? { fail .InvalidLength })
+    if !(!prefix.is_empty()) { fail .InvalidFormat }
+    if stdnum.cz.bankaccount._calc_checksum(prefix)? != 0i64 {
+        fail .InvalidChecksum
+    }
+    if stdnum.cz.bankaccount._calc_checksum(v_root)? != 0i64 {
+        fail .InvalidChecksum
+    }
+    if !(stdnum.cz.bankaccount._info(v_bank)?).contains("bank") {
+        fail .InvalidComponent
+    }
+    return number
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.cz.bankaccount.compact(input)?
+}
+
+/// Check if the number provided is a valid bank account number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

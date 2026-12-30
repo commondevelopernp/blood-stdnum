@@ -1,0 +1,25 @@
+// Adapted from python-stdnum 2.2, eu/vat.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2012-2026 Arthur de Jong
+// Copyright (C) 2015 Lionel Elie Mamane
+
+namespace stdnum.eu.vat
+
+pub fn check_vies(number: str) -> Map<str, str> needs { stdnum.online.Gateway } fails { stdnum.ValidationError, stdnum.online.NetworkError } {
+    let n = compact(number)?
+    let fields: Map<str, str> = Map.new()
+    fields.insert("countryCode", stdnum.part(n, 0, 2))
+    fields.insert("vatNumber", stdnum.part(n, 2, std.i64.MAX))
+    return stdnum.online.first(.JsonPost, "https://ec.europa.eu/taxation_customs/vies/rest-api/check-vat-number", "checkVat", move fields)?
+}
+
+pub fn check_vies_approx(number: str, requester: str) -> Map<str, str> needs { stdnum.online.Gateway } fails { stdnum.ValidationError, stdnum.online.NetworkError } {
+    let n = compact(number)?
+    let fields: Map<str, str> = Map.new()
+    fields.insert("countryCode", stdnum.part(n, 0, 2))
+    fields.insert("vatNumber", stdnum.part(n, 2, std.i64.MAX))
+    let user = compact(requester)?
+    fields.insert("requesterCountryCode", stdnum.part(user, 0, 2))
+    fields.insert("requesterVatNumber", stdnum.part(user, 2, std.i64.MAX))
+    return stdnum.online.first(.JsonPost, "https://ec.europa.eu/taxation_customs/vies/rest-api/check-vat-number", "checkVatApprox", move fields)?
+}

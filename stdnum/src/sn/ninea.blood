@@ -1,0 +1,72 @@
+// Adapted from python-stdnum 2.2, sn/ninea.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2023 Leandro Regueiro
+// Copyright (C) 2026 Arthur de Jong
+
+namespace stdnum.sn.ninea
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return std.text.upper(stdnum.clean(input, " -/,", 1024)?)
+}
+
+pub fn _validate_cofi(input: str) -> () fails { stdnum.ValidationError } {
+    if !("012").contains(stdnum.at(input, 0i64)?) {
+        fail .InvalidComponent
+    }
+    if !("ABCDEFGHJKLMNPQRSTUVWZ").contains(stdnum.at(input, 1i64)?) {
+        fail .InvalidComponent
+    }
+    if !("0123456789").contains(stdnum.at(input, 2i64)?) {
+        fail .InvalidComponent
+    }
+}
+
+pub fn _checksum(input: str) -> i64 fails { stdnum.ValidationError } {
+    let number: str = stdnum.pad(input, 9i64, "0")
+    let weights: Vec<i64> = stdnum.numbers([1i64, 2i64, 1i64, 2i64, 1i64, 2i64, 1i64, 2i64, 1i64])
+    let acc1: i64 = 0
+    let seq3: str = number
+    let seq4: Vec<i64> = weights
+    for idx2 in 0..std.num.min(stdnum.size(seq3).to_u64(), seq4.len()) {
+        acc1 += (stdnum.decimal(stdnum.at(seq3, idx2.to_i64())?)? * seq4[idx2])
+    }
+    return stdnum.modulo(acc1, 10i64)
+}
+
+/// Check if the number is a valid Senegal NINEA.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let v_cofi: str = ""
+    let number: str = stdnum.sn.ninea.compact(input)?
+    if stdnum.size(number) > 9i64 {
+        v_cofi = stdnum.part(number, -3i64, std.i64.MAX)
+        number = stdnum.part(number, 0, -3i64)
+    }
+    if ((!(stdnum.numbers([7i64, 9i64])).contains(stdnum.size(number)))) {
+        fail .InvalidLength
+    }
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if !v_cofi.is_empty() {
+        let _ = stdnum.sn.ninea._validate_cofi(v_cofi)?
+    }
+    if stdnum.sn.ninea._checksum(number)? != 0i64 {
+        fail .InvalidChecksum
+    }
+    return stdnum.concat(number, v_cofi)
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.sn.ninea.compact(input)?
+    if (((stdnum.numbers([7i64, 9i64])).contains(stdnum.size(number)))) {
+        return number.clone()
+    }
+    return std.text.join(stdnum.words([stdnum.part(number, 0, -3i64), stdnum.part(number, -3i64, std.i64.MAX)]), " ")
+}
+
+/// Check if the number is a valid Senegal NINEA.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

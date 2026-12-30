@@ -1,0 +1,40 @@
+// Adapted from python-stdnum 2.2, ean.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2011-2017 Arthur de Jong
+
+namespace stdnum.ean
+
+/// Convert the EAN to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.clean(input, " -", 1024)?
+}
+
+/// Calculate the EAN check digit for 13-digit numbers.
+pub fn calc_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    let acc1: i64 = 0
+    let seq3: str = stdnum.stride(input, -1)
+    for idx2 in 0..stdnum.size(seq3).to_u64() {
+        acc1 += (((stdnum.numbers([3i64, 1i64])).get_cloned((stdnum.modulo((idx2.to_i64() + 0i64), 2i64)).to_u64()) ?? { fail .InvalidLength }) * stdnum.decimal(stdnum.at(seq3, idx2.to_i64())?)?)
+    }
+    return std.text.show(stdnum.modulo((10i64 - acc1), 10i64))
+}
+
+/// Check if the number provided is a valid EAN-13.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.ean.compact(input)?
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if ((!(stdnum.numbers([14i64, 13i64, 12i64, 8i64])).contains(stdnum.size(number)))) {
+        fail .InvalidLength
+    }
+    if stdnum.ean.calc_check_digit(stdnum.part(number, 0, -1i64))? != stdnum.at(number, -1i64)? {
+        fail .InvalidChecksum
+    }
+    return number
+}
+
+/// Check if the number provided is a valid EAN-13.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

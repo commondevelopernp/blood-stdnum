@@ -1,0 +1,65 @@
+// Adapted from python-stdnum 2.2, pl/pesel.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2015 Dariusz Choruzy
+// Copyright (C) 2015 Arthur de Jong
+
+namespace stdnum.pl.pesel
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return std.text.upper(stdnum.clean(input, " -", 1024)?)
+}
+
+pub fn get_birth_date(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.pl.pesel.compact(input)?
+    let year: i64 = stdnum.decimal(stdnum.part(number, 0i64, 2i64))?
+    let month: i64 = stdnum.decimal(stdnum.part(number, 2i64, 4i64))?
+    let day: i64 = stdnum.decimal(stdnum.part(number, 4i64, 6i64))?
+    year = (year + ((stdnum.numbers([1900i64, 2000i64, 2100i64, 2200i64, 1800i64])).get_cloned(((month / 20i64)).to_u64()) ?? { fail .InvalidLength }))
+    month = stdnum.modulo(month, 20i64)
+    return stdnum.calendar(year, month, day)?
+}
+
+/// Get the person's birth gender ('M' or 'F').
+pub fn get_gender(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.pl.pesel.compact(input)?
+    if ("02468").contains(stdnum.at(number, 9i64)?) {
+        return "F"
+    } else {
+        return "M"
+    }
+}
+
+/// Calculate the check digit for organisations.
+pub fn calc_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    let weights: Vec<i64> = stdnum.numbers([1i64, 3i64, 7i64, 9i64, 1i64, 3i64, 7i64, 9i64, 1i64, 3i64])
+    let acc1: i64 = 0
+    let seq3: Vec<i64> = weights
+    let seq4: str = input.clone()
+    for idx2 in 0..std.num.min(seq3.len(), stdnum.size(seq4).to_u64()) {
+        acc1 += (seq3[idx2] * stdnum.decimal(stdnum.at(seq4, idx2.to_i64())?)?)
+    }
+    let check: i64 = acc1
+    return std.text.show(stdnum.modulo((10i64 - check), 10i64))
+}
+
+/// Check if the number is a valid national identification number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.pl.pesel.compact(input)?
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if stdnum.size(number) != 11i64 {
+        fail .InvalidLength
+    }
+    if stdnum.at(number, -1i64)? != stdnum.pl.pesel.calc_check_digit(stdnum.part(number, 0, -1i64))? {
+        fail .InvalidChecksum
+    }
+    let _ = stdnum.pl.pesel.get_birth_date(number)?
+    return number
+}
+
+/// Check if the number is a valid national identification number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

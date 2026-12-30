@@ -1,0 +1,47 @@
+// Adapted from python-stdnum 2.2, py/ruc.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2019 Leandro Regueiro
+
+namespace stdnum.py.ruc
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return std.text.upper(stdnum.clean(input, " -", 1024)?)
+}
+
+/// Calculate the check digit.
+pub fn calc_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    let acc1: i64 = 0
+    let seq3: str = stdnum.stride(input, -1)
+    for idx2 in 0..stdnum.size(seq3).to_u64() {
+        acc1 += (((idx2.to_i64() + 0i64) + 2i64) * stdnum.decimal(stdnum.at(seq3, idx2.to_i64())?)?)
+    }
+    let v_s: i64 = acc1
+    return std.text.show(stdnum.modulo(stdnum.modulo((-v_s), 11i64), 10i64))
+}
+
+/// Check if the number is a valid Paraguay RUC number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.py.ruc.compact(input)?
+    if stdnum.size(number) > 9i64 {
+        fail .InvalidLength
+    }
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if stdnum.at(number, -1i64)? != stdnum.py.ruc.calc_check_digit(stdnum.part(number, 0, -1i64))? {
+        fail .InvalidChecksum
+    }
+    return number
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.py.ruc.compact(input)?
+    return std.text.join(stdnum.words([stdnum.part(number, 0, -1i64), stdnum.at(number, -1i64)?]), "-")
+}
+
+/// Check if the number is a valid Paraguay RUC number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

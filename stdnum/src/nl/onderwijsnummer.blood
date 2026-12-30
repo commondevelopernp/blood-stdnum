@@ -1,0 +1,32 @@
+// Adapted from python-stdnum 2.2, nl/onderwijsnummer.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2012, 2013 Arthur de Jong
+
+namespace stdnum.nl.onderwijsnummer
+
+/// Check if the number is a valid onderwijsnummer.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.nl.bsn.compact(input)?
+    if (!(stdnum.isdigits(number)) || ((stdnum.size(stdnum.strip(number, "0", true, false)) <= 0i64))) {
+        fail .InvalidFormat
+    }
+    if !((number.starts_with("10"))) {
+        fail .InvalidFormat
+    }
+    if stdnum.size(number) != 9i64 {
+        fail .InvalidLength
+    }
+    if stdnum.nl.bsn.checksum(number)? != 5i64 {
+        fail .InvalidChecksum
+    }
+    return number
+}
+
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.nl.bsn.compact(input)?
+}
+
+/// Check if the number is a valid onderwijsnummer.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

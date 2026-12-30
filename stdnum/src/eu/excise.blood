@@ -1,0 +1,29 @@
+// Adapted from python-stdnum 2.2, eu/excise.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2023 Cédric Krier
+
+namespace stdnum.eu.excise
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = std.text.upper(stdnum.clean(input, " ", 1024)?)
+    if stdnum.size(number) < 13i64 {
+        number = stdnum.concat(stdnum.part(number, 0, 2i64), stdnum.pad(stdnum.part(number, 2i64, std.i64.MAX), 11i64, "0"))
+    }
+    return number
+}
+
+/// Check if the number is a valid Excise number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let n = compact(input)?
+    if stdnum.size(n) != 13 { fail .InvalidLength }
+    let cc = stdnum.part(n, 0, 2)
+    if !("|AT|BE|BG|CY|CZ|DE|DK|EE|ES|FI|FR|GR|HR|HU|IE|IT|LT|LU|LV|MT|NL|PL|PT|RO|SE|SI|SK|XI|").contains(stdnum.concat("|", stdnum.concat(cc, "|"))) { fail .InvalidComponent }
+    if cc == "FR" { let _ = stdnum.fr.accise.validate(n)? }
+    return n
+}
+
+/// Check if the number is a valid excise number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

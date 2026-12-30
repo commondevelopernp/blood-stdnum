@@ -1,0 +1,27 @@
+// Adapted from python-stdnum 2.2, li/peid.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2020 Matthias Schmid
+
+namespace stdnum.li.peid
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.strip(stdnum.clean(input, " .", 1024)?, "0", true, false)
+}
+
+/// Check if the given fiscal code is valid.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.li.peid.compact(input)?
+    if (((stdnum.size(number) < 4i64)) || ((stdnum.size(number) > 12i64))) {
+        fail .InvalidLength
+    }
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    return number
+}
+
+/// Check if the given fiscal code is valid.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

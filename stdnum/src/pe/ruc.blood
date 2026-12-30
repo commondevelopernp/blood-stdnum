@@ -1,0 +1,54 @@
+// Adapted from python-stdnum 2.2, pe/ruc.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2019 Arthur de Jong
+
+namespace stdnum.pe.ruc
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.clean(input, " ", 1024)?
+}
+
+/// Calculate the check digit.
+pub fn calc_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    let weights: Vec<i64> = stdnum.numbers([5i64, 4i64, 3i64, 2i64, 7i64, 6i64, 5i64, 4i64, 3i64, 2i64])
+    let acc1: i64 = 0
+    let seq3: Vec<i64> = weights
+    let seq4: str = input.clone()
+    for idx2 in 0..std.num.min(seq3.len(), stdnum.size(seq4).to_u64()) {
+        acc1 += (seq3[idx2] * stdnum.decimal(stdnum.at(seq4, idx2.to_i64())?)?)
+    }
+    return std.text.show(stdnum.modulo((11i64 - stdnum.modulo(acc1, 11i64)), 10i64))
+}
+
+/// Return the DNI (CUI) part of the number for natural persons.
+pub fn to_dni(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.pe.ruc.validate(input)?
+    if !((number.starts_with("10"))) {
+        fail .InvalidComponent
+    }
+    return stdnum.part(number, 2i64, 10i64)
+}
+
+/// Check if the number provided is a valid RUC.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.pe.ruc.compact(input)?
+    if stdnum.size(number) != 11i64 {
+        fail .InvalidLength
+    }
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if ((!(stdnum.words(["10", "15", "17", "20"])).contains(stdnum.part(number, 0, 2i64)))) {
+        fail .InvalidComponent
+    }
+    if !((number.ends_with(stdnum.pe.ruc.calc_check_digit(number)?))) {
+        fail .InvalidChecksum
+    }
+    return number
+}
+
+/// Check if the number provided is a valid RUC.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

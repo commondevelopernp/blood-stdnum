@@ -1,0 +1,36 @@
+// Adapted from python-stdnum 2.2, ma/ice.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2022 Leandro Regueiro
+// Copyright (C) 2022 Arthur de Jong
+
+namespace stdnum.ma.ice
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.clean(input, " ", 1024)?
+}
+
+/// Check if the number is a valid Morocco ICE number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.ma.ice.compact(input)?
+    if stdnum.size(number) != 15i64 {
+        fail .InvalidLength
+    }
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if stdnum.iso7064.mod_97_10.checksum(number)? != 0i64 {
+        fail .InvalidChecksum
+    }
+    return number
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.pad(stdnum.ma.ice.compact(input)?, 15i64, "0")
+}
+
+/// Check if the number is a valid Morocco ICE number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

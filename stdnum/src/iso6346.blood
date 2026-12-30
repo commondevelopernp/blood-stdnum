@@ -1,0 +1,49 @@
+// Adapted from python-stdnum 2.2, iso6346.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2014 Openlabs Technologies & Consulting (P) Limited
+// Copyright (C) 2014-2017 Arthur de Jong
+
+namespace stdnum.iso6346
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return std.text.upper(stdnum.clean(input, " ", 1024)?)
+}
+
+/// Calculate check digit and return it for the 10 digit owner code and serial number.
+pub fn calc_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.iso6346.compact(input)?
+    let alphabet: str = "0123456789A BCDEFGHIJK LMNOPQRSTU VWXYZ"
+    let acc1: i64 = 0
+    let seq3: str = number
+    for idx2 in 0..stdnum.size(seq3).to_u64() {
+        acc1 += (stdnum.index(alphabet, stdnum.at(seq3, idx2.to_i64())?)? * stdnum.power(2i64, (idx2.to_i64() + 0i64))?)
+    }
+    return std.text.show(stdnum.modulo(stdnum.modulo(acc1, 11i64), 10i64))
+}
+
+/// Validate the given number (unicode) for conformity to ISO 6346.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.iso6346.compact(input)?
+    if stdnum.size(number) != 11i64 {
+        fail .InvalidLength
+    }
+    if stdnum.captures(r"^[A-Z]{3}(U|J|Z|R)[0-9]{7}$", number).is_empty() {
+        fail .InvalidFormat
+    }
+    if stdnum.iso6346.calc_check_digit(stdnum.part(number, 0, -1i64))? != stdnum.at(number, -1i64)? {
+        fail .InvalidChecksum
+    }
+    return number
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.iso6346.compact(input)?
+    return std.text.join(stdnum.words([stdnum.part(number, 0, 4i64), stdnum.part(number, 4i64, -1i64), stdnum.part(number, -1i64, std.i64.MAX)]), " ")
+}
+
+/// Check whether the number conforms to the standard ISO6346.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

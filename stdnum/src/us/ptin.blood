@@ -1,0 +1,24 @@
+// Adapted from python-stdnum 2.2, us/ptin.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2013 Arthur de Jong
+
+namespace stdnum.us.ptin
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.clean(input, "-", 1024)?
+}
+
+/// Check if the number is a valid PTIN.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = std.text.upper(stdnum.us.ptin.compact(input)?)
+    if stdnum.captures(r"^P[0-9]{8}$", number).is_empty() {
+        fail .InvalidFormat
+    }
+    return number
+}
+
+/// Check if the number is a valid ATIN.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

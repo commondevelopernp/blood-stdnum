@@ -1,0 +1,17 @@
+// Adapted from python-stdnum 2.2, tr/tckimlik.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2016-2024 Arthur de Jong
+
+namespace stdnum.tr.tckimlik
+
+pub fn check_kps(number: str, name: str, surname: str, birth_year: i64) -> bool needs { stdnum.online.Gateway } fails { stdnum.ValidationError, stdnum.online.NetworkError } {
+    let n = compact(number)?
+    let fields: Map<str, str> = Map.new()
+    fields.insert("TCKimlikNo", n.clone())
+    fields.insert("Ad", name.clone())
+    fields.insert("Soyad", surname.clone())
+    fields.insert("DogumYili", std.text.show(birth_year))
+    let row = stdnum.online.first(.Soap, "https://tckimlik.nvi.gov.tr/Service/KPSPublic.asmx?WSDL", "TCKimlikNoDogrula", move fields)?
+    let x = row.lookup("TCKimlikNoDogrulaResult") ?? { fail stdnum.online.NetworkError.MalformedResponse }
+    return x == "1" || std.text.ascii_lower_str(x) == "true"
+}

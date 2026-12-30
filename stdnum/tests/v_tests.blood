@@ -1,0 +1,37 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Examples and reference outputs from python-stdnum 2.2. See NOTICE.md.
+namespace stdnum.tests
+
+test "reference vatin" {
+    provide { std.sys.Clock.Live } {
+        assert stdnum.vatin.validate("FR 40 303 265 045")? == "FR40303265045"
+        assert stdnum.vatin.is_valid("FR 40 303 265 045")
+        assert !stdnum.vatin.is_valid("FR 40 303")
+        assert stdnum.vatin.compact("FR 40 303 265 045")? == "FR40303265045"
+    }
+}
+
+test "reference ve.rif" {
+    assert stdnum.ve.rif.validate("V-11470283-4")? == "V114702834"
+    assert stdnum.ve.rif.is_valid("V-11470283-4")
+    assert !stdnum.ve.rif.is_valid("V-11470283-3")
+    assert stdnum.ve.rif.compact("V-11470283-4")? == "V114702834"
+    assert stdnum.ve.rif.calc_check_digit("V11470283")? == "4"
+}
+
+test "reference verhoeff" {
+    assert stdnum.verhoeff.validate("12340")? == "12340"
+    assert stdnum.verhoeff.is_valid("12340")
+    assert !stdnum.verhoeff.is_valid("1234")
+    assert stdnum.verhoeff.checksum("12340")? == 0
+    assert stdnum.verhoeff.calc_check_digit("1234")? == "0"
+}
+
+test "reference vn.mst" {
+    assert stdnum.vn.mst.validate("0100233488")? == "0100233488"
+    assert stdnum.vn.mst.is_valid("0100233488")
+    assert !stdnum.vn.mst.is_valid("12345")
+    assert stdnum.vn.mst.compact("0100233488")? == "0100233488"
+    assert stdnum.vn.mst.calc_check_digit("010023348")? == "8"
+    assert stdnum.vn.mst.format("0100233488")? == "0100233488"
+}

@@ -1,0 +1,105 @@
+// Adapted from python-stdnum 2.2, be/nn.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2021-2022 Cédric Krier
+// Copyright (C) 2023 Jeff Horemans
+
+namespace stdnum.be.nn
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.clean(input, " -.", 1024)?
+    return number
+}
+
+pub fn _checksum(input: str) -> i64 needs { std.sys.Clock } fails { stdnum.ValidationError } {
+    let v_numbers: Vec<str> = stdnum.words([input.clone()])
+    if (stdnum.decimal(stdnum.part(input, 0, 2i64))? + 2000i64) <= stdnum.year()? {
+        v_numbers.push(stdnum.concat("2", input))
+    }
+    let seq2: Vec<i64> = stdnum.numbers([1900i64, 2000i64])
+    let seq3: Vec<str> = v_numbers
+    for idx1 in 0..std.num.min(seq2.len(), seq3.len()) {
+        if (97i64 - stdnum.remainder(stdnum.part(seq3[idx1], 0, -2i64), 97i64)?) == stdnum.decimal(stdnum.part(seq3[idx1], -2i64, std.i64.MAX))? {
+            return seq2[idx1]
+        }
+    }
+    fail .InvalidChecksum
+}
+
+pub fn _get_birth_date_parts(input: str) -> Vec<i64> needs { std.sys.Clock } fails { stdnum.ValidationError } {
+    let y = _checksum(input)? + stdnum.decimal(stdnum.part(input, 0, 2))?
+    let head = stdnum.part(input, 0, 6)
+    if head == "000001" || head == "002001" || head == "004001" { return [0, 0, 0] }
+    let m = stdnum.decimal(stdnum.part(input, 2, 4))? % 20
+    let d = stdnum.decimal(stdnum.part(input, 4, 6))?
+    if m > 12 { fail .InvalidComponent }
+    if (try stdnum.calendar(y, m, d)).is_err() { return [y, m, 0] }
+    return [y, m, d]
+}
+
+/// Check if the number is a valid National Number.
+pub fn validate(input: str) -> str needs { std.sys.Clock } fails { stdnum.ValidationError } {
+    let number: str = stdnum.be.nn.compact(input)?
+    if (!(stdnum.isdigits(number)) || ((stdnum.size(stdnum.strip(number, "0", true, false)) <= 0i64))) {
+        fail .InvalidFormat
+    }
+    if stdnum.size(number) != 11i64 {
+        fail .InvalidLength
+    }
+    let _ = stdnum.be.nn._get_birth_date_parts(number)?
+    if !(((0i64 <= stdnum.decimal(stdnum.part(number, 2i64, 4i64))?) && (stdnum.decimal(stdnum.part(number, 2i64, 4i64))? <= 12i64))) {
+        fail .InvalidComponent
+    }
+    return number
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.be.nn.compact(input)?
+    let acc1: Vec<str> = []
+    for idx2 in 0..std.num.max(0i64, (6i64 - 0i64 + 2i64 - 1) / 2i64).to_u64() {
+        acc1.push(stdnum.part(number, (0i64 + idx2.to_i64() * 2i64), ((0i64 + idx2.to_i64() * 2i64) + 2i64)))
+    }
+    return std.text.join([
+        std.text.join(acc1, "."),
+        "-",
+        std.text.join(stdnum.words([stdnum.part(number, 6i64, 9i64), stdnum.part(number, 9i64, 11i64)]), "."),
+    ], "")
+}
+
+pub fn get_birth_year(input: str) -> Option<i64> needs { std.sys.Clock } fails { stdnum.ValidationError } {
+    let parts = _get_birth_date_parts(compact(input)?)?
+    if parts[0] == 0 { return .None }
+    return .Some(parts[0])
+}
+
+pub fn get_birth_month(input: str) -> Option<i64> needs { std.sys.Clock } fails { stdnum.ValidationError } {
+    let parts = _get_birth_date_parts(compact(input)?)?
+    if parts[1] == 0 { return .None }
+    return .Some(parts[1])
+}
+
+pub fn get_birth_date(input: str) -> str needs { std.sys.Clock } fails { stdnum.ValidationError } {
+    let parts1 = stdnum.be.nn._get_birth_date_parts(stdnum.be.nn.compact(input)?)?
+    let year: i64 = (parts1.get_cloned(0i64.to_u64()) ?? { fail .InvalidLength })
+    let month: i64 = (parts1.get_cloned(1i64.to_u64()) ?? { fail .InvalidLength })
+    let day: i64 = (parts1.get_cloned(2i64.to_u64()) ?? { fail .InvalidLength })
+    if ((year != 0) && (month != 0) && (day != 0)) {
+        return stdnum.calendar(year, month, day)?
+    }
+    return ""
+}
+
+/// Get the person's gender ('M' or 'F').
+pub fn get_gender(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.be.nn.compact(input)?
+    if (stdnum.remainder(stdnum.part(number, 6i64, 9i64), 2i64)? != 0) {
+        return "M"
+    }
+    return "F"
+}
+
+/// Check if the number is a valid National Number.
+pub fn is_valid(number: str) -> bool needs { std.sys.Clock } {
+    (try validate(number)).is_ok()
+}

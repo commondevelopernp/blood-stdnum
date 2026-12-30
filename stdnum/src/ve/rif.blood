@@ -1,0 +1,48 @@
+// Adapted from python-stdnum 2.2, ve/rif.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2019 Arthur de Jong
+
+namespace stdnum.ve.rif
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return std.text.upper(stdnum.clean(input, " -", 1024)?)
+}
+
+/// Calculate the check digit for the RIF.
+pub fn calc_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.ve.rif.compact(input)?
+    let weights: Vec<i64> = stdnum.numbers([3i64, 2i64, 7i64, 6i64, 5i64, 4i64, 3i64, 2i64])
+    let v_c: i64 = (match stdnum.at(number, 0i64)? { "V" => 4i64, "E" => 8i64, "J" => 12i64, "P" => 16i64, "G" => 20i64, _ => { fail .InvalidComponent } })
+    let acc1: i64 = 0
+    let seq3: Vec<i64> = weights
+    let seq4: str = stdnum.part(number, 1i64, 9i64)
+    for idx2 in 0..std.num.min(seq3.len(), stdnum.size(seq4).to_u64()) {
+        acc1 += (seq3[idx2] * stdnum.decimal(stdnum.at(seq4, idx2.to_i64())?)?)
+    }
+    v_c = (v_c + acc1)
+    return stdnum.at("00987654321", stdnum.modulo(v_c, 11i64))?
+}
+
+/// Check if the number provided is a valid RIF.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.ve.rif.compact(input)?
+    if stdnum.size(number) != 10i64 {
+        fail .InvalidLength
+    }
+    if ((!(stdnum.words(["V", "E", "J", "P", "G"])).contains(stdnum.at(number, 0i64)?))) {
+        fail .InvalidComponent
+    }
+    if !(stdnum.isdigits(stdnum.part(number, 1i64, std.i64.MAX))) {
+        fail .InvalidFormat
+    }
+    if stdnum.at(number, -1i64)? != stdnum.ve.rif.calc_check_digit(number)? {
+        fail .InvalidChecksum
+    }
+    return number
+}
+
+/// Check if the number provided is a valid RIF.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

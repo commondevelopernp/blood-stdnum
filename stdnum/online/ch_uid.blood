@@ -1,0 +1,13 @@
+// Adapted from python-stdnum 2.2, ch/uid.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2015-2024 Arthur de Jong
+
+namespace stdnum.ch.uid
+
+pub fn check_uid(number: str) -> Map<str, str> needs { stdnum.online.Gateway } fails { stdnum.ValidationError, stdnum.online.NetworkError } {
+    let n = compact(number)?
+    let fields: Map<str, str> = Map.new()
+    fields.insert("uid.uidOrganisationIdCategorie", stdnum.part(n, 0, 3))
+    fields.insert("uid.uidOrganisationId", stdnum.part(n, 3, std.i64.MAX))
+    return stdnum.online.first(.Soap, "https://www.uid-wse.admin.ch/V5.0/PublicServices.svc?wsdl", "GetByUID", move fields)?
+}

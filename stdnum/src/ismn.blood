@@ -1,0 +1,88 @@
+// Adapted from python-stdnum 2.2, ismn.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2010-2017 Arthur de Jong
+
+namespace stdnum.ismn
+
+/// Convert the ISMN to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return std.text.upper(stdnum.clean(input, " -.", 1024)?)
+}
+
+/// Check if the number provided is a valid ISMN (either a legacy 10-digit one or a 13-digit one).
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.ismn.compact(input)?
+    if stdnum.size(number) == 10i64 {
+        if stdnum.at(number, 0i64)? != "M" {
+            fail .InvalidFormat
+        }
+        let _ = stdnum.ean.validate(stdnum.concat("9790", stdnum.part(number, 1i64, std.i64.MAX)))?
+    } else {
+        if stdnum.size(number) == 13i64 {
+            if !((number.starts_with("9790"))) {
+                fail .InvalidComponent
+            }
+            let _ = stdnum.ean.validate(number)?
+        } else {
+            fail .InvalidLength
+        }
+    }
+    return number
+}
+
+/// Check the type of ISMN number passed and return 'ISMN13', 'ISMN10' or None (for invalid).
+pub fn ismn_type(input: str) -> str fails { stdnum.ValidationError } {
+    let n = validate(input) ?? { return "" }
+    return if n.len() == 10 { "ISMN10" } else { "ISMN13" }
+}
+
+/// Convert the number to ISMN13 (EAN) format.
+pub fn to_ismn13(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = input.trim()
+    let v_min_number: str = stdnum.ismn.compact(number)?
+    if stdnum.size(v_min_number) == 13i64 {
+        return number.clone()
+    }
+    if number.contains(" ") {
+        return stdnum.concat("979 0", stdnum.part(number, 1i64, std.i64.MAX))
+    } else {
+        if number.contains("-") {
+            return stdnum.concat("979-0", stdnum.part(number, 1i64, std.i64.MAX))
+        } else {
+            return stdnum.concat("9790", stdnum.part(number, 1i64, std.i64.MAX))
+        }
+    }
+}
+
+/// Split the specified ISMN into a bookland prefix (979), an ISMN prefix (0), a publisher element
+/// (3 to 7 digits), an item element (2 to 6 digits) and a check digit.
+pub fn split(input: str) -> Vec<str> fails { stdnum.ValidationError } {
+    let n = to_ismn13(compact(input)?)?
+    if stdnum.part(n, 4, 7) >= "000" && stdnum.part(n, 4, 7) <= "099" { return [stdnum.part(n, 0, 3), stdnum.at(n, 3)?, stdnum.part(n, 4, 7), stdnum.part(n, 7, -1), stdnum.at(n, -1)?] }
+    if stdnum.part(n, 4, 8) >= "1000" && stdnum.part(n, 4, 8) <= "3999" { return [stdnum.part(n, 0, 3), stdnum.at(n, 3)?, stdnum.part(n, 4, 8), stdnum.part(n, 8, -1), stdnum.at(n, -1)?] }
+    if stdnum.part(n, 4, 9) >= "40000" && stdnum.part(n, 4, 9) <= "69999" { return [stdnum.part(n, 0, 3), stdnum.at(n, 3)?, stdnum.part(n, 4, 9), stdnum.part(n, 9, -1), stdnum.at(n, -1)?] }
+    if stdnum.part(n, 4, 10) >= "700000" && stdnum.part(n, 4, 10) <= "899999" { return [stdnum.part(n, 0, 3), stdnum.at(n, 3)?, stdnum.part(n, 4, 10), stdnum.part(n, 10, -1), stdnum.at(n, -1)?] }
+    if stdnum.part(n, 4, 11) >= "9000000" && stdnum.part(n, 4, 11) <= "9999999" { return [stdnum.part(n, 0, 3), stdnum.at(n, 3)?, stdnum.part(n, 4, 11), stdnum.part(n, 11, -1), stdnum.at(n, -1)?] }
+    fail .InvalidComponent
+}
+
+/// Reformat the number to the standard presentation format with the prefixes, the publisher
+/// element, the item element and the check-digit separated by the specified separator.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    format_with(input, "-")?
+}
+
+pub fn format_with(input: str, arg_separator: str) -> str fails { stdnum.ValidationError } {
+    let acc1: Vec<str> = []
+    let seq3: Vec<str> = stdnum.ismn.split(input)?
+    for idx2 in 0..seq3.len() {
+        if !(!(seq3[idx2]).is_empty()) { continue }
+        acc1.push(seq3[idx2].clone())
+    }
+    return std.text.join(acc1, arg_separator)
+}
+
+/// Check if the number provided is a valid ISMN (either a legacy 10-digit one or a 13-digit one).
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

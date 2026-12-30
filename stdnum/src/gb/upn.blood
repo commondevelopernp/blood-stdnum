@@ -1,0 +1,44 @@
+// Adapted from python-stdnum 2.2, gb/upn.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2017 Arthur de Jong
+
+namespace stdnum.gb.upn
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return std.text.upper(stdnum.clean(input, " ", 1024)?)
+}
+
+/// Calculate the check digit for the number.
+pub fn calc_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    let acc1: i64 = 0
+    let seq3: str = stdnum.part(input, -12i64, std.i64.MAX)
+    for idx2 in 0..stdnum.size(seq3).to_u64() {
+        acc1 += ((idx2.to_i64() + 2i64) * stdnum.index("ABCDEFGHJKLMNPQRTUVWXYZ0123456789", stdnum.at(seq3, idx2.to_i64())?)?)
+    }
+    let check: i64 = stdnum.modulo(acc1, 23i64)
+    return stdnum.at("ABCDEFGHJKLMNPQRTUVWXYZ0123456789", check)?
+}
+
+/// Check if the number is a valid UPN.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.gb.upn.compact(input)?
+    if stdnum.size(number) != 13i64 {
+        fail .InvalidLength
+    }
+    if (!(stdnum.isdigits(stdnum.part(number, 1i64, -1i64))) || ((!("ABCDEFGHJKLMNPQRTUVWXYZ0123456789").contains(stdnum.at(number, -1i64)?)))) {
+        fail .InvalidFormat
+    }
+    if ((!(stdnum.numbers([815i64, 816i64, 876i64, 821i64, 822i64, 823i64, 883i64, 201i64, 202i64, 203i64, 204i64, 205i64, 206i64, 207i64, 208i64, 209i64, 210i64, 211i64, 212i64, 213i64, 884i64, 860i64, 861i64, 885i64, 886i64, 800i64, 801i64, 802i64, 803i64, 805i64, 806i64, 807i64, 808i64, 810i64, 811i64, 812i64, 301i64, 302i64, 303i64, 304i64, 305i64, 306i64, 307i64, 308i64, 309i64, 310i64, 311i64, 312i64, 313i64, 314i64, 315i64, 316i64, 317i64, 318i64, 319i64, 320i64, 825i64, 826i64, 830i64, 831i64, 835i64, 836i64, 837i64, 840i64, 841i64, 330i64, 331i64, 332i64, 333i64, 334i64, 335i64, 336i64, 845i64, 846i64, 850i64, 340i64, 341i64, 342i64, 343i64, 344i64, 851i64, 852i64, 855i64, 856i64, 857i64, 350i64, 351i64, 352i64, 353i64, 354i64, 355i64, 356i64, 357i64, 358i64, 359i64, 865i64, 866i64, 867i64, 868i64, 869i64, 870i64, 871i64, 872i64, 873i64, 874i64, 370i64, 371i64, 372i64, 373i64, 877i64, 878i64, 879i64, 880i64, 881i64, 882i64, 380i64, 381i64, 382i64, 383i64, 384i64, 888i64, 889i64, 890i64, 891i64, 892i64, 390i64, 391i64, 392i64, 393i64, 394i64, 908i64, 893i64, 909i64, 894i64, 916i64, 895i64, 919i64, 921i64, 896i64, 925i64, 926i64, 928i64, 929i64, 931i64, 420i64, 933i64, 935i64, 936i64, 937i64, 938i64, 887i64, 813i64])).contains(stdnum.decimal(stdnum.part(number, 1i64, 4i64))?))) {
+        fail .InvalidComponent
+    }
+    if stdnum.gb.upn.calc_check_digit(stdnum.part(number, 1i64, std.i64.MAX))? != stdnum.at(number, 0i64)? {
+        fail .InvalidChecksum
+    }
+    return number
+}
+
+/// Check if the number is a valid UPN.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

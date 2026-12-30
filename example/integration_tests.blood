@@ -1,0 +1,36 @@
+namespace consumer
+
+priv layer Directory: stdnum.online.Gateway {
+    fn send(request: stdnum.online.Request) -> Vec<Map<str, str>> fails { stdnum.online.NetworkError } {
+        let fields = request.fields.clone()
+        fields.insert("operation", request.operation.clone())
+        fields.insert("TCKimlikNoDogrulaResult", "true")
+        fields.insert("Estado", "OK")
+        [fields]
+    }
+}
+
+test "directory protocol with synthetic replies" {
+    provide { Directory } {
+        let vat = stdnum.eu.vat.check_vies_approx("ES 54362315-K", "ES 54362315-K")?
+        assert (vat.lookup("requesterCountryCode") ?? "") == "ES"
+        let uid = stdnum.ch.uid.check_uid("CHE-123.456.788")?
+        assert (uid.lookup("uid.uidOrganisationIdCategorie") ?? "") == "CHE"
+        let co = stdnum.de.handelsregisternummer.check_offeneregister("Köln HRB 49263")?
+        assert (co.lookup("p0") ?? "") == "Köln HRB 49263"
+        let by_result = stdnum.by.unp.check_nalog("123456789")?
+        assert (by_result.lookup("unp") ?? "") == "123456789"
+        let results = stdnum.r#do.rnc.search_dgii("example", 10, 1)?
+        assert results.len() == 1
+        let invoice = stdnum.r#do.ncf.check_dgii("123456789", "E310000000001", "123456789", "test")?
+        assert (invoice.lookup("status") ?? "") == "OK"
+        assert stdnum.tr.tckimlik.check_kps("00000000000", "TEST", "TEST", 2000)?
+    }
+}
+
+test "read embedded properties" {
+    let parts = stdnum.numdb.info("iban", "ES")
+    assert parts.len() == 1
+    assert parts[0].text == "ES"
+    assert parts[0].properties.contains("bban")
+}

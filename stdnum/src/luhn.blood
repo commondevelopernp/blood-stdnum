@@ -1,0 +1,60 @@
+// Adapted from python-stdnum 2.2, luhn.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2010-2026 Arthur de Jong
+
+namespace stdnum.luhn
+
+/// Calculate the Luhn checksum over the provided number.
+pub fn checksum(input: str) -> i64 fails { stdnum.ValidationError } {
+    checksum_with(input, "0123456789")?
+}
+
+pub fn checksum_with(input: str, arg_alphabet: str) -> i64 fails { stdnum.ValidationError } {
+    let base = stdnum.size(arg_alphabet)
+    if base < 2 || base > 1024 { fail .InvalidFormat }
+    let double_next = stdnum.size(input) % 2 == 0
+    let total: i64 = 0
+    for ch in input.chars() {
+        let digit = ""
+        std.text.push_char(mut digit, ch)
+        let x = stdnum.index(arg_alphabet, digit)?
+        if double_next {
+            total += (2 * x) / base + (2 * x) % base
+        } else { total += x }
+        double_next = !double_next
+    }
+    return total % base
+}
+
+/// Check if the number provided passes the Luhn checksum.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    validate_with(input, "0123456789")?
+}
+
+pub fn validate_with(input: str, arg_alphabet: str) -> str fails { stdnum.ValidationError } {
+    let number = stdnum.clean(input, "", 1048576)?
+    if number.is_empty() { fail .InvalidFormat }
+    if checksum_with(number, arg_alphabet)? != 0 { fail .InvalidChecksum }
+    return number
+}
+
+/// Calculate the extra digit that should be appended to the number to make it a valid number.
+pub fn calc_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    calc_check_digit_with(input, "0123456789")?
+}
+
+pub fn calc_check_digit_with(input: str, arg_alphabet: str) -> str fails { stdnum.ValidationError } {
+    if arg_alphabet.len() < 2 || arg_alphabet.len() > 1024 { fail .InvalidFormat }
+    let v_ck: i64 = stdnum.luhn.checksum_with(stdnum.concat(input.clone(), stdnum.at(arg_alphabet, 0i64)?), arg_alphabet)?
+    return stdnum.at(arg_alphabet, (-v_ck))?
+}
+
+/// Check if the number passes the Luhn checksum.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}
+
+pub fn is_valid_with(input: str, arg_alphabet: str) -> bool {
+    let n = validate_with(input, arg_alphabet) ?? { return false }
+    !n.is_empty()
+}

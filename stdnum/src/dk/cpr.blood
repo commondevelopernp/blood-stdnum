@@ -1,0 +1,66 @@
+// Adapted from python-stdnum 2.2, dk/cpr.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2012-2019 Arthur de Jong
+// Copyright (C) 2020 Leon Sandøy
+
+namespace stdnum.dk.cpr
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.clean(input, " -", 1024)?
+}
+
+/// Calculate the checksum.
+pub fn checksum(input: str) -> i64 fails { stdnum.ValidationError } {
+    let weights: Vec<i64> = stdnum.numbers([4i64, 3i64, 2i64, 7i64, 6i64, 5i64, 4i64, 3i64, 2i64, 1i64])
+    let acc1: i64 = 0
+    let seq3: Vec<i64> = weights
+    let seq4: str = input.clone()
+    for idx2 in 0..std.num.min(seq3.len(), stdnum.size(seq4).to_u64()) {
+        acc1 += (seq3[idx2] * stdnum.decimal(stdnum.at(seq4, idx2.to_i64())?)?)
+    }
+    return stdnum.modulo(acc1, 11i64)
+}
+
+pub fn get_birth_date(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.dk.cpr.compact(input)?
+    let day: i64 = stdnum.decimal(stdnum.part(number, 0i64, 2i64))?
+    let month: i64 = stdnum.decimal(stdnum.part(number, 2i64, 4i64))?
+    let year: i64 = stdnum.decimal(stdnum.part(number, 4i64, 6i64))?
+    if (((("5678").contains(stdnum.at(number, 6i64)?))) && ((year >= 58i64))) {
+        year = (year + 1800i64)
+    } else {
+        if (((("0123").contains(stdnum.at(number, 6i64)?))) || (((("49").contains(stdnum.at(number, 6i64)?))) && ((year >= 37i64)))) {
+            year = (year + 1900i64)
+        } else {
+            year = (year + 2000i64)
+        }
+    }
+    return stdnum.calendar(year, month, day)?
+}
+
+/// Check if the number provided is a valid CPR number.
+pub fn validate(input: str) -> str needs { std.sys.Clock } fails { stdnum.ValidationError } {
+    let number: str = stdnum.dk.cpr.compact(input)?
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if stdnum.size(number) != 10i64 {
+        fail .InvalidLength
+    }
+    if stdnum.dk.cpr.get_birth_date(number)? > stdnum.today() {
+        fail .InvalidComponent
+    }
+    return number
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.dk.cpr.compact(input)?
+    return std.text.join(stdnum.words([stdnum.part(number, 0, 6i64), stdnum.part(number, 6i64, std.i64.MAX)]), "-")
+}
+
+/// Check if the number provided is a valid CPR number.
+pub fn is_valid(number: str) -> bool needs { std.sys.Clock } {
+    (try validate(number)).is_ok()
+}

@@ -1,0 +1,31 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Examples and reference outputs from python-stdnum 2.2. See NOTICE.md.
+namespace stdnum.tests
+
+test "reference ke.pin" {
+    assert stdnum.ke.pin.validate("P051365947M")? == "P051365947M"
+    assert stdnum.ke.pin.is_valid("P051365947M")
+    assert !stdnum.ke.pin.is_valid("12345")
+    assert stdnum.ke.pin.compact("P051365947M")? == "P051365947M"
+    assert stdnum.ke.pin.format("P051365947M")? == "P051365947M"
+}
+
+test "reference kr.brn" {
+    assert stdnum.kr.brn.validate("116-82-00276")? == "1168200276"
+    assert stdnum.kr.brn.is_valid("116-82-00276")
+    assert !stdnum.kr.brn.is_valid("123456789")
+    assert stdnum.kr.brn.compact("116-82-00276")? == "1168200276"
+    assert stdnum.kr.brn.format("116-82-00276")? == "116-82-00276"
+}
+
+test "reference kr.rrn" {
+    provide { std.sys.Clock.Live } {
+        assert stdnum.kr.rrn.validate("971013-9019902")? == "9710139019902"
+        assert stdnum.kr.rrn.is_valid("971013-9019902")
+        assert !stdnum.kr.rrn.is_valid("971013-9019903")
+        assert stdnum.kr.rrn.compact("971013-9019902")? == "9710139019902"
+        assert stdnum.kr.rrn.calc_check_digit("971013901990")? == "2"
+        assert stdnum.kr.rrn.get_birth_date("971013-9019902")? == "1897-10-13"
+        assert stdnum.kr.rrn.format("971013-9019902")? == "971013-9019902"
+    }
+}

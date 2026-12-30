@@ -1,0 +1,118 @@
+// Adapted from python-stdnum 2.2, nz/bankaccount.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2019 Arthur de Jong
+
+namespace stdnum.nz.bankaccount
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    let v_lengths: Vec<i64> = []
+    let number: str = input.clone()
+    let parts: Vec<str> = ((stdnum.clean(input, "", 1024)?).replace(" ", "-")).split("-")
+    if parts.len().to_i64() == 4i64 {
+        v_lengths = stdnum.numbers([2i64, 4i64, 7i64, 3i64])
+        let acc1: Vec<str> = []
+        let seq3: Vec<str> = parts
+        let seq4: Vec<i64> = v_lengths
+        for idx2 in 0..std.num.min(seq3.len(), seq4.len()) {
+            acc1.push(stdnum.pad(seq3[idx2], seq4[idx2], "0"))
+        }
+        return std.text.join(acc1, "")
+    } else {
+        number = std.text.join(parts, "")
+        return stdnum.concat(stdnum.part(number, 0, 13i64), stdnum.pad(stdnum.part(number, 13i64, std.i64.MAX), 3i64, "0"))
+    }
+}
+
+pub fn info(input: str) -> Map<str, str> fails { stdnum.ValidationError } {
+    let props = stdnum.numdb.lookup("nz/banks", compact(input)?)
+    return props
+}
+
+pub fn _calc_checksum(input: str) -> i64 fails { stdnum.ValidationError } {
+    let code = stdnum.part(input, 0, 2)
+    let algorithm = match code {
+        "01" => "A",
+        "02" => "A",
+        "03" => "A",
+        "04" => "A",
+        "06" => "A",
+        "08" => "D",
+        "09" => "E",
+        "10" => "A",
+        "11" => "A",
+        "12" => "A",
+        "13" => "A",
+        "14" => "A",
+        "15" => "A",
+        "16" => "A",
+        "17" => "A",
+        "18" => "A",
+        "19" => "A",
+        "20" => "A",
+        "21" => "A",
+        "22" => "A",
+        "23" => "A",
+        "24" => "A",
+        "25" => "F",
+        "26" => "G",
+        "27" => "A",
+        "28" => "G",
+        "29" => "G",
+        "30" => "A",
+        "31" => "X",
+        "33" => "F",
+        "35" => "A",
+        "38" => "A",
+        _ => "X"
+    }
+    if algorithm == "A" && stdnum.part(input, 6, 13) >= "0990000" { algorithm = "B" }
+    let weights: Vec<i64> = match algorithm {
+        "A" => stdnum.numbers([0i64, 0i64, 6i64, 3i64, 7i64, 9i64, 0i64, 10i64, 5i64, 8i64, 4i64, 2i64, 1i64, 0i64, 0i64, 0i64]),
+        "B" => stdnum.numbers([0i64, 0i64, 0i64, 0i64, 0i64, 0i64, 0i64, 10i64, 5i64, 8i64, 4i64, 2i64, 1i64, 0i64, 0i64, 0i64]),
+        "D" => stdnum.numbers([0i64, 0i64, 0i64, 0i64, 0i64, 0i64, 7i64, 6i64, 5i64, 4i64, 3i64, 2i64, 1i64, 0i64, 0i64, 0i64]),
+        "E" => stdnum.numbers([0i64, 0i64, 0i64, 0i64, 0i64, 0i64, 0i64, 0i64, 0i64, 5i64, 4i64, 3i64, 2i64, 0i64, 0i64, 1i64]),
+        "F" => stdnum.numbers([0i64, 0i64, 0i64, 0i64, 0i64, 0i64, 1i64, 7i64, 3i64, 1i64, 7i64, 3i64, 1i64, 0i64, 0i64, 0i64]),
+        "G" => stdnum.numbers([0i64, 0i64, 0i64, 0i64, 0i64, 0i64, 1i64, 3i64, 7i64, 1i64, 3i64, 7i64, 1i64, 3i64, 7i64, 1i64]),
+        "X" => stdnum.numbers([0i64, 0i64, 0i64, 0i64, 0i64, 0i64, 0i64, 0i64, 0i64, 0i64, 0i64, 0i64, 0i64, 0i64, 0i64, 0i64]),
+        _ => { fail .InvalidComponent }
+    }
+    let m1: i64 = match algorithm { "E" | "G" => 9, "F" => 10, "X" => 1, _ => 11 }
+    let m2: i64 = match algorithm { "F" | "G" => 10, "X" => 1, _ => 11 }
+    let total: i64 = 0
+    for i in 0..weights.len() {
+        let x = weights[i] * stdnum.decimal(stdnum.at(input, i.to_i64())?)?
+        total += if x > m1 { x % m1 } else { x }
+    }
+    return total % m2
+}
+
+/// Check if the number provided is a valid bank account number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.nz.bankaccount.compact(input)?
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if stdnum.size(number) != 16i64 {
+        fail .InvalidLength
+    }
+    if stdnum.nz.bankaccount._calc_checksum(number)? != 0i64 {
+        fail .InvalidChecksum
+    }
+    let v_i: Map<str, str> = stdnum.nz.bankaccount.info(number)?
+    if (((!v_i.contains("bank"))) || ((!v_i.contains("branch")))) {
+        fail .InvalidComponent
+    }
+    return number
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.nz.bankaccount.compact(input)?
+    return std.text.join(stdnum.words([stdnum.part(number, 0, 2i64), stdnum.part(number, 2i64, 6i64), stdnum.part(number, 6i64, 13i64), stdnum.part(number, 13i64, std.i64.MAX)]), "-")
+}
+
+/// Check if the number provided is a valid bank account number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

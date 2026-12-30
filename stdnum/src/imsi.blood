@@ -1,0 +1,48 @@
+// Adapted from python-stdnum 2.2, imsi.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2011-2025 Arthur de Jong
+
+namespace stdnum.imsi
+
+/// Convert the IMSI number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return std.text.upper(stdnum.clean(input, " -", 1024)?)
+}
+
+/// Split the specified IMSI into a Mobile Country Code (MCC), a Mobile Network Code (MNC), a Mobile
+/// Station Identification Number (MSIN).
+pub fn split(input: str) -> Vec<str> fails { stdnum.ValidationError } {
+    return stdnum.numdb.split("imsi", compact(input)?)
+}
+
+/// Check if the number provided is a valid IMSI.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.imsi.compact(input)?
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if ((!(stdnum.numbers([14i64, 15i64])).contains(stdnum.size(number)))) {
+        fail .InvalidLength
+    }
+    if (stdnum.imsi.split(number)?).len().to_i64() < 2i64 {
+        fail .InvalidComponent
+    }
+    return number
+}
+
+pub fn info(input: str) -> Map<str, str> fails { stdnum.ValidationError } {
+    let n = compact(input)?
+    let parts = stdnum.numdb.split("imsi", n)
+    if parts.len() != 3 { fail .InvalidComponent }
+    let props = stdnum.numdb.lookup("imsi", n)
+    props.insert("number", n.clone())
+    props.insert("mcc", parts[0].clone())
+    props.insert("mnc", parts[1].clone())
+    props.insert("msin", parts[2].clone())
+    return props
+}
+
+/// Check if the number provided is a valid IMSI.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

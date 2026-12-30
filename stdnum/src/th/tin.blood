@@ -1,0 +1,37 @@
+// Adapted from python-stdnum 2.2, th/tin.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2021 Piruin Panichphol
+
+namespace stdnum.th.tin
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.clean(input, " -", 1024)?
+}
+
+/// Return a TIN type which this number is valid.
+pub fn tin_type(input: str) -> str fails { stdnum.ValidationError } {
+    let n = compact(input)?
+    if stdnum.th.moa.is_valid(n) { return "moa" }
+    if stdnum.th.pin.is_valid(n) { return "pin" }
+    return ""
+}
+
+/// Check if the number is a valid TIN.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    if stdnum.th.moa.is_valid(input) { return stdnum.th.moa.validate(input)? }
+    if stdnum.th.pin.is_valid(input) { return stdnum.th.pin.validate(input)? }
+    fail .InvalidFormat
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    if stdnum.th.moa.is_valid(input) { return stdnum.th.moa.format(input)? }
+    if stdnum.th.pin.is_valid(input) { return stdnum.th.pin.format(input)? }
+    return input.clone()
+}
+
+/// Check whether the number is valid.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

@@ -1,0 +1,45 @@
+// Adapted from python-stdnum 2.2, us/tin.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2013 Arthur de Jong
+
+namespace stdnum.us.tin
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.clean(input, "-", 1024)?
+}
+
+/// Check if the number is a valid TIN.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    if stdnum.us.ssn.is_valid(input) { return stdnum.us.ssn.validate(input)? }
+    if stdnum.us.itin.is_valid(input) { return stdnum.us.itin.validate(input)? }
+    if stdnum.us.ein.is_valid(input) { return stdnum.us.ein.validate(input)? }
+    if stdnum.us.ptin.is_valid(input) { return stdnum.us.ptin.validate(input)? }
+    if stdnum.us.atin.is_valid(input) { return stdnum.us.atin.validate(input)? }
+    fail .InvalidFormat
+}
+
+pub fn guess_type(input: str) -> Vec<str> fails { stdnum.ValidationError } {
+    let result: Vec<str> = []
+    let n = input.clone()
+    if stdnum.us.ssn.is_valid(n) { result.push("ssn") }
+    if stdnum.us.itin.is_valid(n) { result.push("itin") }
+    if stdnum.us.ein.is_valid(n) { result.push("ein") }
+    if stdnum.us.ptin.is_valid(n) { result.push("ptin") }
+    if stdnum.us.atin.is_valid(n) { result.push("atin") }
+    return result
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    if stdnum.us.ssn.is_valid(input) { return stdnum.us.ssn.format(input)? }
+    if stdnum.us.itin.is_valid(input) { return stdnum.us.itin.format(input)? }
+    if stdnum.us.ein.is_valid(input) { return stdnum.us.ein.format(input)? }
+    if stdnum.us.atin.is_valid(input) { return stdnum.us.atin.format(input)? }
+    return input.clone()
+}
+
+/// Check if the number is a valid TIN.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

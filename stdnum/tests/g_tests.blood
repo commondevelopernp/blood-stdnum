@@ -1,0 +1,104 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Examples and reference outputs from python-stdnum 2.2. See NOTICE.md.
+namespace stdnum.tests
+
+test "reference gb.nhs" {
+    assert stdnum.gb.nhs.validate("943-476-5870")? == "9434765870"
+    assert stdnum.gb.nhs.is_valid("943-476-5870")
+    assert !stdnum.gb.nhs.is_valid("9434765871")
+    assert stdnum.gb.nhs.compact("943-476-5870")? == "9434765870"
+    assert stdnum.gb.nhs.checksum("9434765870")? == 0
+    assert stdnum.gb.nhs.format("943-476-5870")? == "943 476 5870"
+}
+
+test "reference gb.sedol" {
+    assert stdnum.gb.sedol.validate("B15KXQ8")? == "B15KXQ8"
+    assert stdnum.gb.sedol.is_valid("B15KXQ8")
+    assert !stdnum.gb.sedol.is_valid("B15KXQ7")
+    assert stdnum.gb.sedol.compact("B15KXQ8")? == "B15KXQ8"
+    assert stdnum.gb.sedol.calc_check_digit("B15KXQ")? == "8"
+    assert stdnum.gb.sedol.to_isin("B15KXQ8")? == "GB00B15KXQ89"
+}
+
+test "reference gb.upn" {
+    assert stdnum.gb.upn.validate("B801200005001")? == "B801200005001"
+    assert stdnum.gb.upn.is_valid("B801200005001")
+    assert !stdnum.gb.upn.is_valid("A801200005001")
+    assert stdnum.gb.upn.compact("B801200005001")? == "B801200005001"
+    assert stdnum.gb.upn.calc_check_digit("B80120000500")? == "G"
+}
+
+test "reference gb.utr" {
+    assert stdnum.gb.utr.validate("1955839661")? == "1955839661"
+    assert stdnum.gb.utr.is_valid("1955839661")
+    assert !stdnum.gb.utr.is_valid("2955839661")
+    assert stdnum.gb.utr.compact("1955839661")? == "1955839661"
+    assert stdnum.gb.utr.calc_check_digit("195583966")? == "4"
+}
+
+test "reference gb.vat" {
+    assert stdnum.gb.vat.validate("GB 980 7806 84")? == "980780684"
+    assert stdnum.gb.vat.is_valid("GB 980 7806 84")
+    assert !stdnum.gb.vat.is_valid("802311781")
+    assert stdnum.gb.vat.compact("GB 980 7806 84")? == "980780684"
+    assert stdnum.gb.vat.checksum("980780684")? == 0
+    assert stdnum.gb.vat.format("GB 980 7806 84")? == "980 7806 84"
+}
+
+test "reference gh.tin" {
+    assert stdnum.gh.tin.validate("C0000803561")? == "C0000803561"
+    assert stdnum.gh.tin.is_valid("C0000803561")
+    assert !stdnum.gh.tin.is_valid("C0000803562")
+    assert stdnum.gh.tin.compact("C0000803561")? == "C0000803561"
+    assert stdnum.gh.tin.calc_check_digit("C000080356")? == "1"
+}
+
+test "reference gn.nifp" {
+    assert stdnum.gn.nifp.validate("693770885")? == "693770885"
+    assert stdnum.gn.nifp.is_valid("693770885")
+    assert !stdnum.gn.nifp.is_valid("12345")
+    assert stdnum.gn.nifp.compact("693770885")? == "693770885"
+    assert stdnum.gn.nifp.format("693770885")? == "693-770-885"
+}
+
+test "reference gr.amka" {
+    assert stdnum.gr.amka.validate("01013099997")? == "01013099997"
+    assert stdnum.gr.amka.is_valid("01013099997")
+    assert !stdnum.gr.amka.is_valid("01013099999")
+    assert stdnum.gr.amka.compact("01013099997")? == "01013099997"
+    assert stdnum.gr.amka.get_birth_date("01013099997")? == "1930-01-01"
+    assert stdnum.gr.amka.get_gender("01013099997")? == "M"
+}
+
+test "reference gr.vat" {
+    assert stdnum.gr.vat.validate("EL 094259216 ")? == "094259216"
+    assert stdnum.gr.vat.is_valid("EL 094259216 ")
+    assert !stdnum.gr.vat.is_valid("GR 23456783")
+    assert stdnum.gr.vat.compact("EL 094259216 ")? == "094259216"
+    assert stdnum.gr.vat.calc_check_digit("09425921")? == "6"
+}
+
+test "reference grid" {
+    assert stdnum.grid.validate("A12425GABC1234002M")? == "A12425GABC1234002M"
+    assert stdnum.grid.is_valid("A12425GABC1234002M")
+    assert !stdnum.grid.is_valid("A1-2425G-ABC1234002-Q")
+    assert stdnum.grid.compact("A12425GABC1234002M")? == "A12425GABC1234002M"
+    assert stdnum.grid.format("A12425GABC1234002M")? == "A1-2425G-ABC1234002-M"
+}
+
+test "reference gs1_128" {
+    assert stdnum.gs1_128.validate("(01)38425876095074(17)181119(37)1 ")? == "013842587609507417181119371"
+    assert stdnum.gs1_128.is_valid("(01)38425876095074(17)181119(37)1 ")
+    assert !stdnum.gs1_128.is_valid("0.035")
+    assert stdnum.gs1_128.compact("(01)38425876095074(17)181119(37)1 ")? == "013842587609507417181119371"
+    assert stdnum.gs1_128.format("(01)38425876095074(17)181119(37)1 ")? == "(01)38425876095074(17)181119(37)1"
+}
+
+test "reference gt.nit" {
+    assert stdnum.gt.nit.validate("576937-K")? == "576937K"
+    assert stdnum.gt.nit.is_valid("576937-K")
+    assert !stdnum.gt.nit.is_valid("8977112-0")
+    assert stdnum.gt.nit.compact("576937-K")? == "576937K"
+    assert stdnum.gt.nit.calc_check_digit("576937")? == "K"
+    assert stdnum.gt.nit.format("576937-K")? == "576937-K"
+}

@@ -1,0 +1,124 @@
+// Adapted from python-stdnum 2.2, us/ein.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2013 Arthur de Jong
+
+namespace stdnum.us.ein
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.clean(input, "-", 1024)?
+}
+
+/// Determine the Campus or other location that issued the EIN.
+pub fn get_campus(input: str) -> str fails { stdnum.ValidationError } {
+    return match stdnum.part(compact(input)?, 0, 2) {
+        "01" => "Brookhaven",
+        "02" => "Brookhaven",
+        "03" => "Brookhaven",
+        "04" => "Brookhaven",
+        "05" => "Brookhaven",
+        "06" => "Brookhaven",
+        "10" => "Andover",
+        "11" => "Brookhaven",
+        "12" => "Andover",
+        "13" => "Brookhaven",
+        "14" => "Brookhaven",
+        "15" => "Fresno",
+        "16" => "Brookhaven",
+        "20" => "Internet",
+        "21" => "Brookhaven",
+        "22" => "Brookhaven",
+        "23" => "Brookhaven",
+        "24" => "Fresno",
+        "25" => "Brookhaven",
+        "26" => "Internet",
+        "27" => "Internet",
+        "30" => "Cincinnati",
+        "31" => "Small Business Administration (SBA)",
+        "32" => "Cincinnati",
+        "33" => "Philadelphia",
+        "34" => "Brookhaven",
+        "35" => "Cincinnati",
+        "36" => "Cincinnati",
+        "37" => "Cincinnati",
+        "38" => "Cincinnati",
+        "39" => "Philadelphia",
+        "40" => "Kansas City",
+        "41" => "Philadelphia",
+        "42" => "Philadelphia",
+        "43" => "Philadelphia",
+        "44" => "Kansas City",
+        "45" => "Internet",
+        "46" => "Philadelphia",
+        "47" => "Internet",
+        "48" => "Philadelphia",
+        "50" => "Austin",
+        "51" => "Brookhaven",
+        "52" => "Brookhaven",
+        "53" => "Austin",
+        "54" => "Brookhaven",
+        "55" => "Brookhaven",
+        "56" => "Brookhaven",
+        "57" => "Brookhaven",
+        "58" => "Brookhaven",
+        "59" => "Brookhaven",
+        "60" => "Atlanta",
+        "61" => "Cincinnati",
+        "62" => "Philadelphia",
+        "63" => "Philadelphia",
+        "64" => "Philadelphia",
+        "65" => "Brookhaven",
+        "66" => "Philadelphia",
+        "67" => "Atlanta",
+        "68" => "Philadelphia",
+        "71" => "Philadelphia",
+        "72" => "Philadelphia",
+        "73" => "Philadelphia",
+        "74" => "Philadelphia",
+        "75" => "Philadelphia",
+        "76" => "Philadelphia",
+        "77" => "Philadelphia",
+        "80" => "Ogden",
+        "81" => "Internet",
+        "82" => "Internet",
+        "83" => "Internet",
+        "84" => "Internet",
+        "85" => "Philadelphia",
+        "86" => "Philadelphia",
+        "87" => "Philadelphia",
+        "88" => "Philadelphia",
+        "90" => "Ogden",
+        "91" => "Philadelphia",
+        "92" => "Philadelphia",
+        "93" => "Philadelphia",
+        "94" => "Memphis",
+        "95" => "Memphis",
+        "98" => "Philadelphia",
+        "99" => "Philadelphia",
+        _ => { fail .InvalidComponent }
+    }
+}
+
+/// Check if the number is a valid EIN.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let v_match: Vec<str> = stdnum.captures(r"^([0-9]{2})-?([0-9]{7})$", stdnum.clean(input, "", 1024)?)
+    if !(!v_match.is_empty()) {
+        fail .InvalidFormat
+    }
+    let _ = stdnum.us.ein.get_campus(input)?
+    return stdnum.us.ein.compact(input)?
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = input.clone()
+    if stdnum.size(input) == 9i64 {
+        number = stdnum.concat(stdnum.concat(stdnum.part(input, 0, 2i64), "-"), stdnum.part(input, 2i64, std.i64.MAX))
+    }
+    return number
+}
+
+/// Check if the number is a valid EIN.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

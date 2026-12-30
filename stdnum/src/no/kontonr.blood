@@ -1,0 +1,62 @@
+// Adapted from python-stdnum 2.2, no/kontonr.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2018 Arthur de Jong
+
+namespace stdnum.no.kontonr
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.clean(input, " .-", 1024)?
+    if (number.starts_with("0000")) {
+        number = stdnum.part(number, 4i64, std.i64.MAX)
+    }
+    return number
+}
+
+pub fn _calc_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    let weights: Vec<i64> = stdnum.numbers([6i64, 7i64, 8i64, 9i64, 4i64, 5i64, 6i64, 7i64, 8i64, 9i64])
+    let acc1: i64 = 0
+    let seq3: Vec<i64> = weights
+    let seq4: str = input.clone()
+    for idx2 in 0..std.num.min(seq3.len(), stdnum.size(seq4).to_u64()) {
+        acc1 += (seq3[idx2] * stdnum.decimal(stdnum.at(seq4, idx2.to_i64())?)?)
+    }
+    return std.text.show(stdnum.modulo(acc1, 11i64))
+}
+
+/// Check if the number provided is a valid bank account number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.no.kontonr.compact(input)?
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if stdnum.size(number) == 7i64 {
+        let _ = stdnum.luhn.validate(number)?
+    } else {
+        if stdnum.size(number) == 11i64 {
+            if stdnum.no.kontonr._calc_check_digit(number)? != stdnum.at(number, -1i64)? {
+                fail .InvalidChecksum
+            }
+        } else {
+            fail .InvalidLength
+        }
+    }
+    return number
+}
+
+/// Convert the number to an IBAN.
+pub fn to_iban(input: str) -> str fails { stdnum.ValidationError } {
+    let v_separator: str = (if ((input.contains(" "))) { " " } else { "" })
+    return std.text.join(stdnum.words([stdnum.concat("NO", stdnum.iban.calc_check_digits(stdnum.concat("NO00", input))?), input.clone()]), v_separator)
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.pad(stdnum.no.kontonr.compact(input)?, 11i64, "0")
+    return std.text.join(stdnum.words([stdnum.part(number, 0, 4i64), stdnum.part(number, 4i64, 6i64), stdnum.part(number, 6i64, std.i64.MAX)]), ".")
+}
+
+/// Check if the number provided is a valid bank account number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

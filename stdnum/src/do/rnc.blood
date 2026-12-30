@@ -1,0 +1,54 @@
+// Adapted from python-stdnum 2.2, do/rnc.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2015-2024 Arthur de Jong
+
+namespace stdnum.r#do.rnc
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.clean(input, " -", 1024)?
+}
+
+/// Calculate the check digit.
+pub fn calc_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    let weights: Vec<i64> = stdnum.numbers([7i64, 9i64, 8i64, 6i64, 5i64, 4i64, 3i64, 2i64])
+    let acc1: i64 = 0
+    let seq3: Vec<i64> = weights
+    let seq4: str = input.clone()
+    for idx2 in 0..std.num.min(seq3.len(), stdnum.size(seq4).to_u64()) {
+        acc1 += (seq3[idx2] * stdnum.decimal(stdnum.at(seq4, idx2.to_i64())?)?)
+    }
+    let check: i64 = stdnum.modulo(acc1, 11i64)
+    return std.text.show((stdnum.modulo((10i64 - check), 9i64) + 1i64))
+}
+
+/// Check if the number provided is a valid RNC.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.r#do.rnc.compact(input)?
+    if !(stdnum.isdigits(number)) {
+        fail .InvalidFormat
+    }
+    if (((stdnum.words(["501341601", "501680158", "501620371", "101595785", "501676936", "504681442", "501378067", "401007374", "504680029", "131188691",
+        "101595422", "501670785", "10233317", "501651845", "501651319", "101582245", "505038691", "501651926", "501656006", "101581601",
+        "501658167", "504654542", "501651823"])).contains(number))) {
+        return number.clone()
+    }
+    if stdnum.size(number) != 9i64 {
+        fail .InvalidLength
+    }
+    if stdnum.r#do.rnc.calc_check_digit(stdnum.part(number, 0, -1i64))? != stdnum.at(number, -1i64)? {
+        fail .InvalidChecksum
+    }
+    return number
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.r#do.rnc.compact(input)?
+    return std.text.join(stdnum.words([stdnum.part(number, 0, 1i64), stdnum.part(number, 1i64, 3i64), stdnum.part(number, 3i64, -1i64), stdnum.at(number, -1i64)?]), "-")
+}
+
+/// Check if the number provided is a valid RNC.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}

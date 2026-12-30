@@ -1,0 +1,75 @@
+// Adapted from python-stdnum 2.2, cn/ric.py (2026-12-30).
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (C) 2014 Jiangge Zhang
+// Copyright (C) 2025 Arthur de Jong
+
+namespace stdnum.cn.ric
+
+/// Convert the number to the minimal representation.
+pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
+    return std.text.upper(stdnum.clean(input, "", 1024)?)
+}
+
+pub fn get_birth_date(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.cn.ric.compact(input)?
+    let year: i64 = stdnum.decimal(stdnum.part(number, 6i64, 10i64))?
+    let month: i64 = stdnum.decimal(stdnum.part(number, 10i64, 12i64))?
+    let day: i64 = stdnum.decimal(stdnum.part(number, 12i64, 14i64))?
+    return stdnum.calendar(year, month, day)?
+}
+
+/// Use the number to look up the place of birth of the person.
+pub fn get_birth_place(input: str) -> Map<str, str> fails { stdnum.ValidationError } {
+    let n = compact(input)?
+    let props = stdnum.numdb.lookup("cn/loc", stdnum.part(n, 0, 6))
+    let counties = props.lookup("county") ?? { fail .InvalidComponent }
+    let y = stdnum.part(get_birth_date(n)?, 0, 4)
+    for county in counties.split(",") {
+        if !county.starts_with("[") { return props }
+        let parts = stdnum.part(county, 1, std.i64.MAX).split("]")
+        if parts.len() != 2 { continue }
+        let span = parts[0].split("-")
+        if span.len() != 2 { continue }
+        if span[0] > y || (!span[1].is_empty() && y > span[1]) { continue }
+        props.insert("county", parts[1].clone())
+        return props
+    }
+    fail .InvalidComponent
+}
+
+/// Calculate the check digit.
+pub fn calc_check_digit(input: str) -> str fails { stdnum.ValidationError } {
+    let s = stdnum.part(input, 0, -1)
+    let r: i64 = 0
+    for i in 0..s.len() {
+        r = (r * 13 + stdnum.decimal(stdnum.at(s, i.to_i64())?)?) % 11
+    }
+    return stdnum.at("0123456789X", stdnum.modulo(1 - 2 * r, 11))?
+}
+
+/// Check if the number is a valid RIC number.
+pub fn validate(input: str) -> str fails { stdnum.ValidationError } {
+    let number: str = stdnum.cn.ric.compact(input)?
+    if stdnum.size(number) != 18i64 {
+        fail .InvalidLength
+    }
+    if !(stdnum.isdigits(stdnum.part(number, 0, -1i64))) {
+        fail .InvalidFormat
+    }
+    if stdnum.at(number, -1i64)? != stdnum.cn.ric.calc_check_digit(number)? {
+        fail .InvalidChecksum
+    }
+    let _ = stdnum.cn.ric.get_birth_date(number)?
+    let _ = stdnum.cn.ric.get_birth_place(number)?
+    return number
+}
+
+/// Reformat the number to the standard presentation format.
+pub fn format(input: str) -> str fails { stdnum.ValidationError } {
+    return stdnum.cn.ric.compact(input)?
+}
+
+/// Check if the number is a valid RIC number.
+pub fn is_valid(number: str) -> bool {
+    (try validate(number)).is_ok()
+}
