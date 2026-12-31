@@ -63,8 +63,32 @@ pub fn encode_with(arg_data: Map<str, str>, arg_separator: str, arg_parentheses:
         let props = stdnum.numdb.lookup("gs1_ai", ai)
         let fmt = props.lookup("format") ?? { fail .InvalidComponent }
         let kind = props.lookup("type") ?? "str"
-        let label = if arg_parentheses { "($ai)" } else { ai.clone() }
         let value = arg_data.lookup(ai) ?? { fail .InvalidComponent }
+        let output_ai = ai.clone()
+        if kind == "decimal" {
+            // Keep the original key for sorting and lookup. Python rewrites
+            // the last AI digit only when serializing the decoded Decimal.
+            let offset: i64 = if fmt.starts_with("N3+") { 3 } else { 0 }
+            let raw = stdnum.part(value, offset, std.i64.MAX)
+            let precision = stdnum.decimal(stdnum.at(ai, -1)?)?
+            let scale = std.num.min(precision, stdnum.size(raw))
+            let significant = stdnum.strip(raw, "0", true, false)
+            let exponent = scale + 1 - std.num.max(1i64, stdnum.size(significant))
+            if exponent > 6 {
+                // Decimal uses scientific notation below 1E-6.
+                let digits = if significant.is_empty() { "0" } else { significant.clone() }
+                let encoded = "${digits}E-$exponent"
+                scale = if digits.len() == 1 { 0 } else { stdnum.size(encoded) - 1 }
+                value = stdnum.concat(stdnum.part(value, 0, offset), encoded)
+            } else {
+                if scale < precision {
+                    let width = if fmt.contains("..") { scale + 1 } else { _max_length(fmt)? }
+                    value = stdnum.concat(stdnum.part(value, 0, offset), stdnum.pad(raw, width, "0"))
+                }
+            }
+            output_ai = stdnum.concat(stdnum.part(ai, 0, -1), std.text.show(scale))
+        }
+        let label = if arg_parentheses { "($output_ai)" } else { output_ai.clone() }
         if ai == "01" || ai == "02" { let _ = stdnum.ean.validate(value)? }
         if ai == "8007" { let _ = stdnum.iban.validate(value)? }
         if !props.contains("fnc1") {
@@ -145,6 +169,7 @@ pub fn normalize_date(arg_fmt: str, arg_value: str) -> str fails { stdnum.Valida
     if time.len() >= 2 && stdnum.decimal(time[0..2])? > 23 { fail .InvalidFormat }
     if time.len() >= 4 && stdnum.decimal(time[2..4])? > 59 { fail .InvalidFormat }
     if time.len() >= 6 && stdnum.decimal(time[4..6])? > 59 { fail .InvalidFormat }
+    if arg_fmt == "N6[+N6]" || arg_fmt == "N6..12" { return out }
     if arg_fmt == "N10" {
         out.push(time)
         if time.len() < 4 { out.push(std.text.repeat("0", 4 - time.len())) }
@@ -171,7 +196,10 @@ pub fn normalize_field(arg_ai: str, arg_fmt: str, arg_kind: str, arg_value: str)
         let digits = stdnum.strip(raw, "0", true, false)
         let width: i64 = 1
         if arg_kind == "decimal" {
-            width = stdnum.decimal(stdnum.at(arg_ai, -1)?)? + 1
+            let precision = stdnum.decimal(stdnum.at(arg_ai, -1)?)?
+            // Preserve short fractions until encode_with can adjust the AI.
+            if stdnum.size(raw) < precision { return arg_value.clone() }
+            width = precision + 1
             if !arg_fmt.contains("..") { width = _max_length(arg_fmt)? }
         }
         let value = stdnum.pad(digits, width, "0")

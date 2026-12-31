@@ -87,6 +87,21 @@ test "reference grid" {
 }
 
 test "reference gs1_128" {
+    // Python derives the encoded precision from the available digits.
+    assert stdnum.gs1_128.validate("39021")? == "390101"
+    assert stdnum.gs1_128.validate("39031")? == "390101"
+    assert stdnum.gs1_128.validate("3909123")? == "39030123"
+    assert stdnum.gs1_128.validate("39329781")? == "393197801"
+    assert stdnum.gs1_128.format("39329781")? == "(3931)97801"
+    assert stdnum.gs1_128.validate("31031")? == "3101000001"
+    assert stdnum.gs1_128.validate("3902001")? == "3902001"
+    assert stdnum.gs1_128.validate("3909000000001")? == "39001E-9"
+    assert stdnum.gs1_128.validate_with("39021|39012", "|")? == "390102|390101"
+    // A harvest field encodes only dates, even when parsed with a time.
+    assert stdnum.gs1_128.validate("700724011212")? == "7007240112"
+    assert stdnum.gs1_128.format("70072401121230")? == "(7007)240112"
+    assert stdnum.gs1_128.validate("7007240112240131")? == "7007240112240131"
+    assert (try stdnum.gs1_128.validate("70072401121261")) is .Err(.InvalidFormat)
     assert stdnum.gs1_128.validate("(01)38425876095074(17)181119(37)1 ")? == "013842587609507417181119371"
     assert stdnum.gs1_128.is_valid("(01)38425876095074(17)181119(37)1 ")
     assert !stdnum.gs1_128.is_valid("0.035")
