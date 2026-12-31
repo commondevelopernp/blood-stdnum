@@ -80,10 +80,10 @@ and Clang for native builds. Put Clang on `PATH` or set `BLOOD_CC`.
 Blood is in pre-alpha. This port has been tested on Windows x86-64 and
 Ubuntu 24.04 x86-64 with the indicated compiler.
 
-From your Blood application, install [blood-stdnum v0.1.0](https://github.com/commondevelopernp/blood-stdnum/releases/tag/v0.1.0).
+From your Blood application, install [blood-stdnum v0.1.1](https://github.com/commondevelopernp/blood-stdnum/releases/tag/v0.1.1).
 
 ```sh
-blood pkg add https://github.com/commondevelopernp/blood-stdnum.git --tag v0.1.0 --name stdnum --caps Clock
+blood pkg add https://github.com/commondevelopernp/blood-stdnum.git --tag v0.1.1 --name stdnum --caps Clock
 blood check
 ```
 
@@ -115,7 +115,7 @@ GB82WEST12345698765432
 
 ## Compatibility with python-stdnum
 
-Version 0.1.0 follows the rules and data in [python-stdnum 2.2](https://github.com/arthurdejong/python-stdnum/tree/5d4a10ac3b3af81ebb4c30081f78073fc5b1f349).
+Version 0.1.1 follows the rules and data in [python-stdnum 2.2](https://github.com/arthurdejong/python-stdnum/tree/5d4a10ac3b3af81ebb4c30081f78073fc5b1f349).
 The following differences matter when porting an application.
 
 - Functions with a `_with` suffix accept explicit options. For example, `stdnum.iban.validate_with(number, false)` skips additional domestic validation. Unsuffixed functions use the defaults.
