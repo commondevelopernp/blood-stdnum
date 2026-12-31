@@ -65,6 +65,7 @@ test "reference fr.accise" {
 }
 
 test "reference fr.nif" {
+    assert stdnum.fr.nif.calc_check_digits(" 302321760005")? == "363"
     assert stdnum.fr.nif.validate("3023217600053")? == "3023217600053"
     assert stdnum.fr.nif.is_valid("3023217600053")
     assert !stdnum.fr.nif.is_valid("3023217600054")
@@ -74,6 +75,7 @@ test "reference fr.nif" {
 }
 
 test "reference fr.nir" {
+    assert stdnum.fr.nir.calc_check_digits(" 29510991261119")? == "87"
     assert stdnum.fr.nir.validate("2 95 10 99 126 111 93")? == "295109912611193"
     assert stdnum.fr.nir.is_valid("2 95 10 99 126 111 93")
     assert !stdnum.fr.nir.is_valid("295109912611199")
@@ -83,6 +85,8 @@ test "reference fr.nir" {
 }
 
 test "reference fr.rcs" {
+    assert stdnum.fr.rcs.compact("SS0")? == "SS0  "
+    assert stdnum.fr.rcs.compact("")? == " "
     assert stdnum.fr.rcs.validate("RCS Nancy B 323 159 715")? == "RCS Nancy B 323159715"
     assert stdnum.fr.rcs.is_valid("RCS Nancy B 323 159 715")
     assert !stdnum.fr.rcs.is_valid("RCS Nancy B 323 159 716")

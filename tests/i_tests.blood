@@ -126,6 +126,8 @@ test "reference in_.vid" {
 }
 
 test "reference ir.kodemelli" {
+    assert stdnum.ir.kodemelli.calc_check_digit("۰۰۱۳۰۱۷۱۳")? == "6"
+    assert stdnum.ir.kodemelli.calc_check_digit("٠٠١٣٠١٧١٣")? == "6"
     assert stdnum.ir.kodemelli.validate("001-301713-6")? == "0013017136"
     assert stdnum.ir.kodemelli.is_valid("001-301713-6")
     assert !stdnum.ir.kodemelli.is_valid("0013017137")

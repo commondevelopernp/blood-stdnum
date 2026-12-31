@@ -6,10 +6,10 @@ namespace stdnum.mac
 
 /// Convert the MAC address to the minimal, consistent representation.
 pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
-    let n = std.text.lower(stdnum.clean(input, " ", 1024)?).replace("-", ":")
+    let n = std.text.lower(stdnum.clean(input, " ", 1024)?.replace("İ", "i̇")).replace("-", ":")
     let parts: Vec<str> = []
     for token in n.split(":") {
-        if token.len() == 1 { parts.push("0$token") } else { parts.push(token.clone()) }
+        if stdnum.size(token) == 1 { parts.push("0$token") } else { parts.push(token.clone()) }
     }
     return std.text.join(parts, ":")
 }

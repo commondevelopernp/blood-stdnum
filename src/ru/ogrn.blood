@@ -13,9 +13,9 @@ pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
 /// Calculate the control digit of the OGRN based on its length.
 pub fn calc_check_digit(input: str) -> str fails { stdnum.ValidationError } {
     if stdnum.size(input) == 13i64 {
-        return std.text.show(stdnum.modulo(stdnum.remainder(stdnum.part(input, 0, -1i64), 11i64)?, 10i64))
+        return std.text.show(stdnum.modulo(stdnum.remainder(stdnum.part(input, 0, -1i64).trim(), 11i64)?, 10i64))
     } else {
-        return std.text.show(stdnum.modulo(stdnum.remainder(stdnum.part(input, 0, -1i64), 13i64)?, 10i64))
+        return std.text.show(stdnum.modulo(stdnum.remainder(stdnum.part(input, 0, -1i64).trim(), 13i64)?, 10i64))
     }
 }
 

@@ -7,7 +7,7 @@ namespace stdnum.mk.edb
 
 /// Convert the number to the minimal representation.
 pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
-    let number: str = std.text.upper(stdnum.clean(input, " -", 1024)?)
+    let number: str = stdnum.upper(stdnum.clean(input, " -", 1024)?)
     let seq2: Vec<str> = stdnum.words(["MK", "МК"])
     for idx1 in 0..seq2.len() {
         if (number.starts_with(seq2[idx1])) {

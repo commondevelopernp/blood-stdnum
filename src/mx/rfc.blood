@@ -6,7 +6,7 @@ namespace stdnum.mx.rfc
 
 /// Convert the number to the minimal representation.
 pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
-    return std.text.upper(stdnum.clean(input, "-_ ", 1024)?)
+    return stdnum.upper(stdnum.clean(input, "-_ ", 1024)?)
 }
 
 pub fn _get_date(input: str) -> str fails { stdnum.ValidationError } {

@@ -3,6 +3,8 @@ namespace stdnum
 /// Resolve names and country aliases, including "vat", "businessid" and "personalid".
 pub fn get_cc_module(cc: str, name: str) -> Option<str> {
     let country = std.text.ascii_lower_str(cc)
+    // Python accepts both country codes and their escaped module names.
+    if country == "in_" || country == "is_" { country = country[0..2].clone() }
     match "$country.$name" {
         "ad.nrt" => .Some("ad.nrt"),
         "ad.vat" => .Some("ad.nrt"),

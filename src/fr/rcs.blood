@@ -10,7 +10,8 @@ pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
     for token in stdnum.clean(input, "", 1024)?.replace("\t", " ").split(" ") {
         if !token.is_empty() { parts.push(token.clone()) }
     }
-    if parts.len() < 2 { fail .InvalidFormat }
+    if parts.is_empty() { return " " }
+    if parts.len() == 1 { return stdnum.concat(parts[0], "  ") }
     let rest = std.text.join(parts.slice(2, parts.len()), "")
     return std.text.join([parts[0].clone(), parts[1].clone(), stdnum.part(rest, 0, 1), stdnum.fr.siren.compact(stdnum.part(rest, 1, std.i64.MAX))?], " ")
 }

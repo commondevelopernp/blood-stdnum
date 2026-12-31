@@ -8,7 +8,7 @@ namespace stdnum.it.codicefiscale
 
 /// Convert the number to the minimal representation.
 pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
-    return std.text.upper(stdnum.clean(input, " -:", 1024)?)
+    return stdnum.upper(stdnum.clean(input, " -:", 1024)?)
 }
 
 /// Compute the control code for the given personal number.

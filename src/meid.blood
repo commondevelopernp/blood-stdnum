@@ -5,7 +5,7 @@
 namespace stdnum.meid
 
 pub fn _cleanup(input: str) -> str fails { stdnum.ValidationError } {
-    return std.text.upper(stdnum.clean(input, " -", 1024)?)
+    return stdnum.upper(stdnum.clean(input, " -", 1024)?)
 }
 
 pub fn _ishex(input: str) -> bool fails { stdnum.ValidationError } {

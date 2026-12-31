@@ -54,6 +54,7 @@ test "reference ru.inn" {
 }
 
 test "reference ru.ogrn" {
+    assert stdnum.ru.ogrn.calc_check_digit(" 1022200525819")? == "0"
     assert stdnum.ru.ogrn.validate("1022200525819")? == "1022200525819"
     assert stdnum.ru.ogrn.is_valid("1022200525819")
     assert !stdnum.ru.ogrn.is_valid("1022500001328")

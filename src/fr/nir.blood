@@ -7,7 +7,7 @@ namespace stdnum.fr.nir
 
 /// Convert the number to the minimal representation.
 pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
-    return std.text.upper(stdnum.clean(input, " .", 1024)?)
+    return stdnum.upper(stdnum.clean(input, " .", 1024)?)
 }
 
 /// Calculate the check digits for the number.
@@ -21,7 +21,7 @@ pub fn calc_check_digits(input: str) -> str fails { stdnum.ValidationError } {
             number = stdnum.concat(stdnum.concat(stdnum.part(number, 0, 5i64), "18"), stdnum.part(number, 7i64, std.i64.MAX))
         }
     }
-    return stdnum.pad(std.text.show((97i64 - stdnum.remainder(stdnum.part(number, 0, 13i64), 97i64)?)), 2, "0")
+    return stdnum.pad(std.text.show((97i64 - stdnum.remainder(stdnum.part(number, 0, 13i64).trim(), 97i64)?)), 2, "0")
 }
 
 /// Check if the number provided is valid.

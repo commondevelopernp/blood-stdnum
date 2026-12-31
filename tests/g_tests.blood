@@ -87,6 +87,20 @@ test "reference grid" {
 }
 
 test "reference gs1_128" {
+    // is_valid ignores the separator in python-stdnum 2.2.
+    assert !stdnum.gs1_128.is_valid_with("39021|39012", "|")
+    assert stdnum.gs1_128.is_valid_with("10AB|1726010", "|")
+    assert (try stdnum.gs1_128.validate_with("10AB|1726010", "|")) is .Err(.InvalidFormat)
+    assert stdnum.gs1_128.validate("11")? == "11000101"
+    assert stdnum.gs1_128.validate("172412")? == "17241201"
+    assert stdnum.gs1_128.validate("7250202411")? == "725020240101"
+    assert stdnum.gs1_128.validate("725120241231")? == "7251202401020301"
+    assert stdnum.gs1_128.validate("39001E-9")? == "39001E-9"
+    assert stdnum.gs1_128.validate("390012.34")? == "39021234"
+    assert stdnum.gs1_128.validate("3102-03")? == "310200-003"
+    assert stdnum.gs1_128.validate("310300_035")? == "3103000035"
+    assert stdnum.gs1_128.validate("37-03")? == "37-3"
+    assert stdnum.gs1_128.validate("37 32")? == "3732"
     // Python derives the encoded precision from the available digits.
     assert stdnum.gs1_128.validate("39021")? == "390101"
     assert stdnum.gs1_128.validate("39031")? == "390101"

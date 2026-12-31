@@ -3,6 +3,8 @@
 namespace stdnum.tests
 
 test "reference ad.nrt" {
+    assert (try stdnum.ad.nrt.validate("U1329ß0X")) is .Err(.InvalidLength)
+    assert stdnum.ad.nrt.compact("aﬃßﬀﬄſ")? == "AFFISSFFFFLS"
     assert stdnum.ad.nrt.validate("U-132950-X")? == "U132950X"
     assert stdnum.ad.nrt.is_valid("U-132950-X")
     assert !stdnum.ad.nrt.is_valid("A123B")

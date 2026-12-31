@@ -84,6 +84,7 @@ test "reference cl.rut" {
 }
 
 test "reference cn.ric" {
+    assert stdnum.cn.ric.calc_check_digit(" 360426199101010071")? == "1"
     assert stdnum.cn.ric.validate("360426199101010071")? == "360426199101010071"
     assert stdnum.cn.ric.is_valid("360426199101010071")
     assert !stdnum.cn.ric.is_valid("990426199112010074")

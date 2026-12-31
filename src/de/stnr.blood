@@ -204,70 +204,88 @@ pub fn to_country_number_with(input: str, arg_region: str) -> str fails { stdnum
     let n = compact(input)?
     let results: Vec<str> = []
     let area = _clean_region(arg_region)?
+    let known = arg_region.is_empty()
     if arg_region.is_empty() || area == "badenwrttemberg" {
+        known = true
         let g = stdnum.captures(r"^(\d{2})(\d{3})(\d{4})(\d{1})$", n)
         if g.len() == 5 { results.push("28${g[1]}0${g[2]}${g[3]}${g[4]}") }
     }
     if arg_region.is_empty() || area == "bayern" {
+        known = true
         let g = stdnum.captures(r"^(\d{3})(\d{3})(\d{4})(\d{1})$", n)
         if g.len() == 5 { results.push("9${g[1]}0${g[2]}${g[3]}${g[4]}") }
     }
     if arg_region.is_empty() || area == "berlin" {
+        known = true
         let g = stdnum.captures(r"^(\d{2})(\d{3})(\d{4})(\d{1})$", n)
         if g.len() == 5 { results.push("11${g[1]}0${g[2]}${g[3]}${g[4]}") }
     }
     if arg_region.is_empty() || area == "brandenbrg" {
+        known = true
         let g = stdnum.captures(r"^0(\d{2})(\d{3})(\d{4})(\d{1})$", n)
         if g.len() == 5 { results.push("30${g[1]}0${g[2]}${g[3]}${g[4]}") }
     }
     if arg_region.is_empty() || area == "bremen" {
+        known = true
         let g = stdnum.captures(r"^(\d{2})(\d{3})(\d{4})(\d{1})$", n)
         if g.len() == 5 { results.push("24${g[1]}0${g[2]}${g[3]}${g[4]}") }
     }
     if arg_region.is_empty() || area == "hambrg" {
+        known = true
         let g = stdnum.captures(r"^(\d{2})(\d{3})(\d{4})(\d{1})$", n)
         if g.len() == 5 { results.push("22${g[1]}0${g[2]}${g[3]}${g[4]}") }
     }
     if arg_region.is_empty() || area == "hessen" {
+        known = true
         let g = stdnum.captures(r"^0(\d{2})(\d{3})(\d{4})(\d{1})$", n)
         if g.len() == 5 { results.push("26${g[1]}0${g[2]}${g[3]}${g[4]}") }
     }
     if arg_region.is_empty() || area == "mecklenbrgvorpommern" {
+        known = true
         let g = stdnum.captures(r"^0(\d{2})(\d{3})(\d{4})(\d{1})$", n)
         if g.len() == 5 { results.push("40${g[1]}0${g[2]}${g[3]}${g[4]}") }
     }
     if arg_region.is_empty() || area == "niedersachsen" {
+        known = true
         let g = stdnum.captures(r"^(\d{2})(\d{3})(\d{4})(\d{1})$", n)
         if g.len() == 5 { results.push("23${g[1]}0${g[2]}${g[3]}${g[4]}") }
     }
     if arg_region.is_empty() || area == "nordrheinwestfalen" {
+        known = true
         let g = stdnum.captures(r"^(\d{3})(\d{4})(\d{3})(\d{1})$", n)
         if g.len() == 5 { results.push("5${g[1]}0${g[2]}${g[3]}${g[4]}") }
     }
     if arg_region.is_empty() || area == "rheinlandpfalz" {
+        known = true
         let g = stdnum.captures(r"^(\d{2})(\d{3})(\d{4})(\d{1})$", n)
         if g.len() == 5 { results.push("27${g[1]}0${g[2]}${g[3]}${g[4]}") }
     }
     if arg_region.is_empty() || area == "saarland" {
+        known = true
         let g = stdnum.captures(r"^0(\d{2})(\d{3})(\d{4})(\d{1})$", n)
         if g.len() == 5 { results.push("10${g[1]}0${g[2]}${g[3]}${g[4]}") }
     }
     if arg_region.is_empty() || area == "sachsen" {
+        known = true
         let g = stdnum.captures(r"^2(\d{2})(\d{3})(\d{4})(\d{1})$", n)
         if g.len() == 5 { results.push("32${g[1]}0${g[2]}${g[3]}${g[4]}") }
     }
     if arg_region.is_empty() || area == "sachsenanhalt" {
+        known = true
         let g = stdnum.captures(r"^1(\d{2})(\d{3})(\d{4})(\d{1})$", n)
         if g.len() == 5 { results.push("31${g[1]}0${g[2]}${g[3]}${g[4]}") }
     }
     if arg_region.is_empty() || area == "schleswigholstein" {
+        known = true
         let g = stdnum.captures(r"^(\d{2})(\d{3})(\d{4})(\d{1})$", n)
         if g.len() == 5 { results.push("21${g[1]}0${g[2]}${g[3]}${g[4]}") }
     }
     if arg_region.is_empty() || area == "thringen" {
+        known = true
         let g = stdnum.captures(r"^1(\d{2})(\d{3})(\d{4})(\d{1})$", n)
         if g.len() == 5 { results.push("41${g[1]}0${g[2]}${g[3]}${g[4]}") }
     }
+    if !known { fail .InvalidComponent }
     if results.len() > 1 { fail .InvalidComponent }
     return results.get_cloned(0) ?? { fail .InvalidFormat }
 }

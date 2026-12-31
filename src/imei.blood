@@ -6,7 +6,7 @@ namespace stdnum.imei
 
 /// Convert the IMEI number to the minimal representation.
 pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
-    return std.text.upper(stdnum.clean(input, " -", 1024)?)
+    return stdnum.upper(stdnum.clean(input, " -", 1024)?)
 }
 
 /// Check if the number provided is a valid IMEI (or IMEISV) number.

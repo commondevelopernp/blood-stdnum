@@ -33,6 +33,8 @@ test "reference de.leitweg" {
 }
 
 test "reference de.stnr" {
+    assert (try stdnum.de.stnr.to_country_number_with("1234567890", "Bad")) is .Err(.InvalidComponent)
+    assert (try stdnum.de.stnr.to_country_number_with("1234567890", "Bayern")) is .Err(.InvalidFormat)
     assert stdnum.de.stnr.validate(" 181/815/0815 5")? == "18181508155"
     assert stdnum.de.stnr.is_valid(" 181/815/0815 5")
     assert !stdnum.de.stnr.is_valid("4151181508156")

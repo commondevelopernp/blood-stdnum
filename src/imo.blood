@@ -6,7 +6,7 @@ namespace stdnum.imo
 
 /// Convert the number to the minimal representation.
 pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
-    let number: str = std.text.upper(stdnum.clean(input, " ", 1024)?)
+    let number: str = stdnum.upper(stdnum.clean(input, " ", 1024)?)
     if (number.starts_with("IMO")) {
         number = stdnum.part(number, 3i64, std.i64.MAX)
     }

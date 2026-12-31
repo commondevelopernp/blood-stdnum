@@ -7,7 +7,7 @@ namespace stdnum.cr.cpf
 /// Convert the number to the minimal representation.
 pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
     let number: str = input.clone()
-    let parts: Vec<str> = (std.text.upper(stdnum.clean(input, " ", 1024)?)).split("-")
+    let parts: Vec<str> = (stdnum.upper(stdnum.clean(input, " ", 1024)?)).split("-")
     if parts.len().to_i64() == 3i64 {
         number = stdnum.concat(stdnum.concat(stdnum.pad((parts.get_cloned(0i64.to_u64()) ?? { fail .InvalidLength }), 2i64, "0"), stdnum.pad((parts.get_cloned(1i64.to_u64()) ?? { fail .InvalidLength }), 4i64, "0")), stdnum.pad((parts.get_cloned(2i64.to_u64()) ?? { fail .InvalidLength }), 4i64, "0"))
     } else {

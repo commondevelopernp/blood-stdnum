@@ -7,6 +7,10 @@ test "registry and country aliases" {
         assert stdnum.formats().len() == 249
         let .Some(key) = stdnum.get_cc_module("ES", "vat") else { assert false; return }
         assert key == "es.nif"
+        let .Some(india) = stdnum.get_cc_module("IN_", "vat") else { assert false; return }
+        let .Some(iceland) = stdnum.get_cc_module("is_", "personalid") else { assert false; return }
+        assert india == "in_.gstin"
+        assert iceland == "is_.kennitala"
         assert stdnum.validate(key, "ES 54362315-K")? == "54362315K"
         assert !stdnum.is_valid("unknown", "123")
     }

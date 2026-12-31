@@ -6,7 +6,7 @@ namespace stdnum.tn.mf
 
 /// Convert the number to the minimal representation.
 pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
-    let number: str = std.text.upper(stdnum.clean(input, " /.-", 1024)?)
+    let number: str = stdnum.upper(stdnum.clean(input, " /.-", 1024)?)
     let v_match: Vec<str> = stdnum.captures(r"^([0-9]+)(.*)$", number)
     if !v_match.is_empty() {
         number = stdnum.concat(stdnum.pad((v_match.get_cloned(1) ?? ""), 7i64, "0"), (v_match.get_cloned(2) ?? ""))

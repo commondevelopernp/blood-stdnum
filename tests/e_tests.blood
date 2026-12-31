@@ -180,6 +180,10 @@ test "reference eu.excise" {
 }
 
 test "reference eu.nace" {
+    assert stdnum.eu.nace.info_with("", "2.0")?.is_empty()
+    assert (try stdnum.eu.nace.info_with("01110", "2.1")) is .Err(.InvalidComponent)
+    assert (try stdnum.eu.nace.get_label_with("ABC", "2.0")) is .Err(.InvalidComponent)
+    assert (try stdnum.eu.nace.validate_with("01110", "2.1")) is .Err(.InvalidLength)
     assert stdnum.eu.nace.validate("A")? == "A"
     assert stdnum.eu.nace.is_valid("A")
     assert !stdnum.eu.nace.is_valid("62.01")

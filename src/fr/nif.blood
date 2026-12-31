@@ -11,7 +11,7 @@ pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
 
 /// Calculate the check digits for the number.
 pub fn calc_check_digits(input: str) -> str fails { stdnum.ValidationError } {
-    return stdnum.pad(std.text.show(stdnum.remainder(stdnum.part(input, 0, 10i64), 511i64)?), 3, "0")
+    return stdnum.pad(std.text.show(stdnum.remainder(stdnum.part(input, 0, 10i64).trim(), 511i64)?), 3, "0")
 }
 
 /// Check if the number provided is a valid NIF.

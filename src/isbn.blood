@@ -10,7 +10,7 @@ pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
 }
 
 pub fn compact_with(input: str, arg_convert: bool) -> str fails { stdnum.ValidationError } {
-    let number: str = std.text.upper(stdnum.clean(input, " -", 1024)?)
+    let number: str = stdnum.upper(stdnum.clean(input, " -", 1024)?)
     if stdnum.size(number) == 9i64 {
         number = stdnum.concat("0", number)
     }

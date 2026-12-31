@@ -14,8 +14,16 @@ pub fn info(input: str) -> Map<str, str> fails { stdnum.ValidationError } {
 }
 
 pub fn info_with(input: str, arg_revision: str) -> Map<str, str> fails { stdnum.ValidationError } {
-    let n = validate_with(input, arg_revision)?
-    return stdnum.numdb.lookup(stdnum.concat("eu/nace", arg_revision.replace(".", "")), n)
+    let n = compact(input)?
+    let db = stdnum.concat("eu/nace", arg_revision.replace(".", ""))
+    let props: Map<str, str> = Map.new()
+    for p in stdnum.numdb.info(db, n) {
+        if p.properties.is_empty() { fail .InvalidComponent }
+        for key in p.properties.keys_view() {
+            props.insert(key.clone(), p.properties.lookup(key) ?? "")
+        }
+    }
+    return props
 }
 
 /// Lookup the category label for the number.

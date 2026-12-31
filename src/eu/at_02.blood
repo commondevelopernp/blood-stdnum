@@ -6,7 +6,7 @@ namespace stdnum.eu.at_02
 
 /// Convert the AT-02 number to the minimal representation.
 pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
-    return std.text.upper(stdnum.clean(input, " -/?:().,'+\"", 1024)?)
+    return stdnum.upper(stdnum.clean(input, " -/?:().,'+\"", 1024)?)
 }
 
 /// Check if the number provided is a valid AT-02.

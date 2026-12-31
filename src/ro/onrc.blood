@@ -7,7 +7,7 @@ namespace stdnum.ro.onrc
 
 /// Convert the number to the minimal representation.
 pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
-    let raw = std.text.upper(stdnum.clean(input, "", 1024)?)
+    let raw = stdnum.upper(stdnum.clean(input, "", 1024)?)
     let n = ""
     for ch in raw.chars() {
         if ch == ' ' || ch == '/' || ch == '-' || ch == '\\' {

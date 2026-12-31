@@ -71,22 +71,14 @@ pub fn encode_with(arg_data: Map<str, str>, arg_separator: str, arg_parentheses:
             let offset: i64 = if fmt.starts_with("N3+") { 3 } else { 0 }
             let raw = stdnum.part(value, offset, std.i64.MAX)
             let precision = stdnum.decimal(stdnum.at(ai, -1)?)?
-            let scale = std.num.min(precision, stdnum.size(raw))
-            let significant = stdnum.strip(raw, "0", true, false)
-            let exponent = scale + 1 - std.num.max(1i64, stdnum.size(significant))
-            if exponent > 6 {
-                // Decimal uses scientific notation below 1E-6.
-                let digits = if significant.is_empty() { "0" } else { significant.clone() }
-                let encoded = "${digits}E-$exponent"
-                scale = if digits.len() == 1 { 0 } else { stdnum.size(encoded) - 1 }
-                value = stdnum.concat(stdnum.part(value, 0, offset), encoded)
-            } else {
-                if scale < precision {
-                    let width = if fmt.contains("..") { scale + 1 } else { _max_length(fmt)? }
-                    value = stdnum.concat(stdnum.part(value, 0, offset), stdnum.pad(raw, width, "0"))
-                }
-            }
-            output_ai = stdnum.concat(stdnum.part(ai, 0, -1), std.text.show(scale))
+            let text = decimal_text(raw, precision)?
+            let width = _max_length(fmt)? - offset
+            let parts = stdnum.part(text, 0, width + 1).split(".")
+            let fraction = stdnum.part(parts.get_cloned(1) ?? "", 0, 9)
+            let encoded = stdnum.concat(parts[0], fraction)
+            if !fmt.contains("..") { encoded = stdnum.pad(encoded, width, "0") }
+            output_ai = stdnum.concat(stdnum.part(ai, 0, -1), std.text.show(stdnum.size(fraction)))
+            value = stdnum.concat(stdnum.part(value, 0, offset), encoded)
         }
         let label = if arg_parentheses { "($output_ai)" } else { output_ai.clone() }
         if ai == "01" || ai == "02" { let _ = stdnum.ean.validate(value)? }
@@ -136,21 +128,31 @@ pub fn format_with(input: str, arg_separator: str) -> str fails { stdnum.Validat
 }
 
 pub fn normalize_date(arg_fmt: str, arg_value: str) -> str fails { stdnum.ValidationError } {
-    if arg_fmt == "N8" && arg_value.len() == 7 && stdnum.isdigits(arg_value) {
-        let month = stdnum.decimal(arg_value[4..6])?
-        let cut: u64 = if month > 12 || month == 0 { 4 } else { 6 }
-        return normalize_date(arg_fmt, stdnum.concat(arg_value[0..cut], stdnum.concat("0", arg_value[cut..7])))?
-    }
-    if arg_fmt == "N12" && arg_value.len() == 11 && stdnum.isdigits(arg_value) {
-        let cut: u64 = if stdnum.decimal(arg_value[8..10])? > 23 { 8 } else { 10 }
-        return normalize_date(arg_fmt, stdnum.concat(arg_value[0..cut], stdnum.concat("0", arg_value[cut..11])))?
-    }
-    if !stdnum.isdigits(arg_value) { fail .InvalidFormat }
     let n = arg_value.len()
+    let long_year = arg_fmt == "N8" || arg_fmt == "N12"
+    if !long_year && n == 0 { return normalize_date(arg_fmt, "000101")? }
+    if !stdnum.isdigits(arg_value) { fail .InvalidFormat }
+    // The truncated strptime pattern defaults omitted month/day to 1.
+    if !long_year && (n == 2 || n == 4) {
+        return normalize_date(arg_fmt, stdnum.concat(arg_value, "01"))?
+    }
+    // %m, %d, %H and %M also accept a single digit. Match greedily
+    // within each field's range, then run the regular calendar checks.
+    if long_year && n < (if arg_fmt == "N8" { 8u64 } else { 12u64 }) {
+        let pattern = if arg_fmt == "N8" {
+            r"^([0-9]{4})(1[0-2]|0[1-9]|[1-9])(3[01]|[12][0-9]|0[1-9]|[1-9])$"
+        } else {
+            r"^([0-9]{4})(1[0-2]|0[1-9]|[1-9])(3[01]|[12][0-9]|0[1-9]|[1-9])(2[0-3]|[01][0-9]|[0-9])([0-5][0-9]|[0-9])$"
+        }
+        let fields = stdnum.captures(pattern, arg_value)
+        if fields.is_empty() { fail .InvalidFormat }
+        let padded = fields[1].clone()
+        for i in 2..fields.len() { padded.push(stdnum.pad(fields[i], 2, "0")) }
+        return normalize_date(arg_fmt, padded)?
+    }
     if n == 12 && (arg_fmt == "N6[+N6]" || arg_fmt == "N6..12") {
         return stdnum.concat(normalize_date("N6", arg_value[0..6])?, normalize_date("N6", arg_value[6..12])?)
     }
-    let long_year = arg_fmt == "N8" || arg_fmt == "N12"
     let cut: u64 = if long_year { 4 } else { 2 }
     if n < cut + 4 || n % 2 != 0 || n > cut + 10 { fail .InvalidFormat }
     if (arg_fmt == "N8" && n != 8) || (arg_fmt == "N12" && n != 12) { fail .InvalidFormat }
@@ -185,26 +187,70 @@ pub fn normalize_date(arg_fmt: str, arg_value: str) -> str fails { stdnum.Valida
     return out
 }
 
+// Insert the implied decimal point before parsing signs and exponents.
+// Keep the coefficient as digits to preserve trailing zeroes.
+priv fn decimal_text(raw: str, precision: i64) -> str fails { stdnum.ValidationError } {
+    let text = raw.clone()
+    if precision > 0 {
+        let split = std.num.max(0i64, stdnum.size(raw) - precision)
+        text = std.text.join([stdnum.part(raw, 0, split), stdnum.part(raw, split, std.i64.MAX)], ".")
+    }
+    let fields = stdnum.captures(r"^([+-]?)([0-9]*)(?:\.([0-9]*))?(?:[Ee]([+-]?)([0-9]+))?$", text.trim().replace("_", ""))
+    if fields.is_empty() { fail .InvalidFormat }
+    let sign = if fields[1] == "-" { "-" } else { "" }
+    let digits = stdnum.concat(fields[2], fields[3])
+    if digits.is_empty() { fail .InvalidFormat }
+    digits = stdnum.strip(digits, "0", true, false)
+    if digits.is_empty() { digits = "0" }
+    let power: i64 = 0
+    if !fields[5].is_empty() {
+        if fields[5].len() > 18 { fail .InvalidFormat }
+        power = stdnum.decimal(fields[5])?
+        if fields[4] == "-" { power = -power }
+    }
+    power -= stdnum.size(fields[3])
+    let point = stdnum.size(digits) + power
+    if power > 0 || point < -5 {
+        let coefficient = stdnum.part(digits, 0, 1)
+        if digits.len() > 1 {
+            coefficient.push(".")
+            coefficient.push(stdnum.part(digits, 1, std.i64.MAX))
+        }
+        let exponent = point - 1
+        let plus = if exponent >= 0 { "+" } else { "" }
+        return std.text.join([sign, coefficient, "E", plus, std.text.show(exponent)], "")
+    }
+    if power == 0 { return "$sign$digits" }
+    if point <= 0 { return std.text.join([sign, "0.", stdnum.pad(digits, -power, "0")], "") }
+    return std.text.join([sign, stdnum.part(digits, 0, point), ".", stdnum.part(digits, point, std.i64.MAX)], "")
+}
+
 pub fn normalize_field(arg_ai: str, arg_fmt: str, arg_kind: str, arg_value: str) -> str fails { stdnum.ValidationError } {
     if arg_ai == "01" || arg_ai == "02" { let _ = stdnum.ean.validate(arg_value)? }
     if arg_ai == "8007" { let _ = stdnum.iban.validate(arg_value)? }
     if arg_kind == "date" { return normalize_date(arg_fmt, arg_value)? }
-    if arg_kind == "int" || arg_kind == "decimal" {
-        let cur = arg_fmt.starts_with("N3+")
-        let raw = if cur { stdnum.part(arg_value, 3, std.i64.MAX) } else { arg_value.clone() }
-        if !stdnum.isdigits(raw) { fail .InvalidFormat }
-        let digits = stdnum.strip(raw, "0", true, false)
-        let width: i64 = 1
-        if arg_kind == "decimal" {
-            let precision = stdnum.decimal(stdnum.at(arg_ai, -1)?)?
-            // Preserve short fractions until encode_with can adjust the AI.
-            if stdnum.size(raw) < precision { return arg_value.clone() }
-            width = precision + 1
-            if !arg_fmt.contains("..") { width = _max_length(arg_fmt)? }
+    if arg_kind == "int" {
+        let fields = stdnum.captures(r"^([+-]?)([0-9]+(?:_[0-9]+)*)$", arg_value.trim())
+        if fields.is_empty() { fail .InvalidFormat }
+        let digits = stdnum.strip(fields[2].replace("_", ""), "0", true, false)
+        if digits.is_empty() { return "0" }
+        if fields[1] == "-" { return "-$digits" }
+        return digits
+    }
+    if arg_kind == "decimal" {
+        let offset: i64 = if arg_fmt.starts_with("N3+") { 3 } else { 0 }
+        let raw = stdnum.part(arg_value, offset, std.i64.MAX)
+        let precision = stdnum.decimal(stdnum.at(arg_ai, -1)?)?
+        // Preserve explicit notation and short fractions until encode_with
+        // can also adjust the application identifier.
+        if !stdnum.isdigits(raw) {
+            let _ = decimal_text(raw, precision)?
+            return arg_value.clone()
         }
-        let value = stdnum.pad(digits, width, "0")
-        if cur { return stdnum.concat(stdnum.part(arg_value, 0, 3), value) }
-        return value
+        if stdnum.size(raw) < precision { return arg_value.clone() }
+        let width = if arg_fmt.contains("..") { precision + 1 } else { _max_length(arg_fmt)? }
+        let value = stdnum.pad(stdnum.strip(raw, "0", true, false), width, "0")
+        return stdnum.concat(stdnum.part(arg_value, 0, offset), value)
     }
     return arg_value.trim()
 }
@@ -216,6 +262,7 @@ pub fn is_valid(number: str) -> bool {
 }
 
 pub fn is_valid_with(input: str, arg_separator: str) -> bool {
-    let n = validate_with(input, arg_separator) ?? { return false }
-    !n.is_empty()
+    // python-stdnum 2.2 accepts separator here but calls validate(number)
+    // without forwarding it. validate_with still uses the supplied separator.
+    is_valid(input)
 }

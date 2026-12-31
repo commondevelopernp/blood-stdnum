@@ -7,7 +7,7 @@ namespace stdnum.isan
 /// Split the number into a root, an episode or part, a check digit a version and another check
 /// digit.
 pub fn split(input: str) -> Vec<str> fails { stdnum.ValidationError } {
-    let number: str = std.text.upper(stdnum.clean(input, " -", 1024)?)
+    let number: str = stdnum.upper(stdnum.clean(input, " -", 1024)?)
     if (((stdnum.size(number) == 17i64)) || ((stdnum.size(number) == 26i64))) {
         return stdnum.words([stdnum.part(number, 0i64, 12i64), stdnum.part(number, 12i64, 16i64), stdnum.at(number, 16i64)?, stdnum.part(number, 17i64, 25i64), stdnum.part(number, 25i64, std.i64.MAX)])
     } else {

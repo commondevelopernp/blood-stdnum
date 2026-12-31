@@ -46,6 +46,92 @@ pub fn clean(s: str, remove: str, limit: i64) -> str fails { ValidationError } {
     out.trim()
 }
 
+/// Python str.upper() expands some characters into multiple code points.
+/// Blood's simple uppercase mapping handles the remaining characters.
+pub fn upper(input: str) -> str {
+    if std.bytes.is_ascii(input) { return std.text.ascii_upper_str(input) }
+    let out = ""
+    for ch in input.chars() {
+        let cp: u32 = ch
+        match cp {
+            223 => out.push("SS"),
+            329 => out.push("ʼN"),
+            496 => out.push("J̌"),
+            912 | 8147 => out.push("Ϊ́"),
+            944 | 8163 => out.push("Ϋ́"),
+            1415 => out.push("ԵՒ"),
+            7830 => out.push("H̱"),
+            7831 => out.push("T̈"),
+            7832 => out.push("W̊"),
+            7833 => out.push("Y̊"),
+            7834 => out.push("Aʾ"),
+            8016 => out.push("Υ̓"),
+            8018 => out.push("Υ̓̀"),
+            8020 => out.push("Υ̓́"),
+            8022 => out.push("Υ̓͂"),
+            8064 | 8072 => out.push("ἈΙ"),
+            8065 | 8073 => out.push("ἉΙ"),
+            8066 | 8074 => out.push("ἊΙ"),
+            8067 | 8075 => out.push("ἋΙ"),
+            8068 | 8076 => out.push("ἌΙ"),
+            8069 | 8077 => out.push("ἍΙ"),
+            8070 | 8078 => out.push("ἎΙ"),
+            8071 | 8079 => out.push("ἏΙ"),
+            8080 | 8088 => out.push("ἨΙ"),
+            8081 | 8089 => out.push("ἩΙ"),
+            8082 | 8090 => out.push("ἪΙ"),
+            8083 | 8091 => out.push("ἫΙ"),
+            8084 | 8092 => out.push("ἬΙ"),
+            8085 | 8093 => out.push("ἭΙ"),
+            8086 | 8094 => out.push("ἮΙ"),
+            8087 | 8095 => out.push("ἯΙ"),
+            8096 | 8104 => out.push("ὨΙ"),
+            8097 | 8105 => out.push("ὩΙ"),
+            8098 | 8106 => out.push("ὪΙ"),
+            8099 | 8107 => out.push("ὫΙ"),
+            8100 | 8108 => out.push("ὬΙ"),
+            8101 | 8109 => out.push("ὭΙ"),
+            8102 | 8110 => out.push("ὮΙ"),
+            8103 | 8111 => out.push("ὯΙ"),
+            8114 => out.push("ᾺΙ"),
+            8115 | 8124 => out.push("ΑΙ"),
+            8116 => out.push("ΆΙ"),
+            8118 => out.push("Α͂"),
+            8119 => out.push("Α͂Ι"),
+            8130 => out.push("ῊΙ"),
+            8131 | 8140 => out.push("ΗΙ"),
+            8132 => out.push("ΉΙ"),
+            8134 => out.push("Η͂"),
+            8135 => out.push("Η͂Ι"),
+            8146 => out.push("Ϊ̀"),
+            8150 => out.push("Ι͂"),
+            8151 => out.push("Ϊ͂"),
+            8162 => out.push("Ϋ̀"),
+            8164 => out.push("Ρ̓"),
+            8166 => out.push("Υ͂"),
+            8167 => out.push("Ϋ͂"),
+            8178 => out.push("ῺΙ"),
+            8179 | 8188 => out.push("ΩΙ"),
+            8180 => out.push("ΏΙ"),
+            8182 => out.push("Ω͂"),
+            8183 => out.push("Ω͂Ι"),
+            64256 => out.push("FF"),
+            64257 => out.push("FI"),
+            64258 => out.push("FL"),
+            64259 => out.push("FFI"),
+            64260 => out.push("FFL"),
+            64261 | 64262 => out.push("ST"),
+            64275 => out.push("ՄՆ"),
+            64276 => out.push("ՄԵ"),
+            64277 => out.push("ՄԻ"),
+            64278 => out.push("ՎՆ"),
+            64279 => out.push("ՄԽ"),
+            _ => std.text.push_char(mut out, ch)
+        }
+    }
+    return std.text.upper(out)
+}
+
 pub fn isdigits(s: str) -> bool {
     if s.is_empty() { return false }
     for i in 0..s.len() {

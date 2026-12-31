@@ -7,7 +7,7 @@ namespace stdnum.eu.oss
 
 /// Compact European VAT Number.
 pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
-    return std.text.upper(stdnum.clean(input, " -", 1024)?)
+    return stdnum.upper(stdnum.clean(input, " -", 1024)?)
 }
 
 /// Validate European VAT Number.

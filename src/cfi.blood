@@ -6,7 +6,7 @@ namespace stdnum.cfi
 
 /// Convert the number to the minimal representation.
 pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
-    return std.text.upper(stdnum.clean(input, " -", 1024)?)
+    return stdnum.upper(stdnum.clean(input, " -", 1024)?)
 }
 
 pub fn info(input: str) -> Map<str, str> fails { stdnum.ValidationError } {

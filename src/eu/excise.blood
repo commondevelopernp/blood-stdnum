@@ -6,7 +6,7 @@ namespace stdnum.eu.excise
 
 /// Convert the number to the minimal representation.
 pub fn compact(input: str) -> str fails { stdnum.ValidationError } {
-    let number: str = std.text.upper(stdnum.clean(input, " ", 1024)?)
+    let number: str = stdnum.upper(stdnum.clean(input, " ", 1024)?)
     if stdnum.size(number) < 13i64 {
         number = stdnum.concat(stdnum.part(number, 0, 2i64), stdnum.pad(stdnum.part(number, 2i64, std.i64.MAX), 11i64, "0"))
     }
